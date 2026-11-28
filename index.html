@@ -278,6 +278,7 @@ const LS_DATA = "studyflow_data_v1";
 // ── State ─────────────────────────────────────────────────
 let cfg = loadCfg();
 let state = loadState();
+let cachedDataRawUrl = "";
 // 껍데기 모드(DATA.lectures 비어 있음)면 캐시된 강의 데이터를 먼저 복원
 if (!DATA.lectures || !DATA.lectures.length) {
   try {
@@ -285,12 +286,15 @@ if (!DATA.lectures || !DATA.lectures.length) {
     if (cached && Array.isArray(cached.lectures) && cached.lectures.length) {
       DATA.lectures = cached.lectures;
       DATA.builtAt = cached.builtAt || "";
+      cachedDataRawUrl = cached.rawUrl || "";
     }
   } catch {}
 }
 let view = { mode: "home", lecId: (DATA.lectures[0] && DATA.lectures[0].id) || "", secIdx: 0, tape: false };
 let quiz = null;
 let syncTimer = null;
+let syncInFlight = false;
+let syncPending = false;
 let pendingRxCount = 0;
 let rxPollTimer = null;
 
@@ -310,18 +314,36 @@ function loadCfg(){
   catch { return { token: "", examDate: "2026-12-07" }; }
 }
 function saveCfg(){ localStorage.setItem(LS_CFG, JSON.stringify(cfg)); }
+const EMPTY_CARD_STATE = Object.freeze({ due: 0, ivl: 0, ease: 2.3, reps: 0, lapses: 0, wrongDay: "", cut: Object.freeze([]), suspended: false, rx: Object.freeze([]), custom: null, updatedAt: 0 });
+function isCardStateTouched(st){
+  if (!st) return false;
+  return (st.updatedAt || 0) > 0 || (st.reps || 0) > 0 || (st.lapses || 0) > 0 ||
+    !!st.suspended || !!st.custom ||
+    (Array.isArray(st.cut) && st.cut.length > 0) ||
+    (Array.isArray(st.rx) && st.rx.length > 0);
+}
+function compactStateObj(src){
+  const cards = {};
+  for (const [id, st] of Object.entries((src && src.cards) || {})) {
+    if (isCardStateTouched(st)) cards[id] = st;
+  }
+  return { cards, readSecs: (src && src.readSecs) || {} };
+}
 function loadState(){
   try {
     const s = JSON.parse(localStorage.getItem(LS_STATE) || "{}");
-    return { cards: s.cards || {}, readSecs: s.readSecs || {} };
+    return compactStateObj(s);
   } catch { return { cards: {}, readSecs: {} }; }
 }
-function saveLocal(){ localStorage.setItem(LS_STATE, JSON.stringify(state)); }
+function saveLocal(){ localStorage.setItem(LS_STATE, JSON.stringify(compactStateObj(state))); }
 
 function todayKey(){
   const d = new Date();
   if (d.getHours() < 6) d.setDate(d.getDate() - 1); // 새벽 6시 기준 하루
   return d.toISOString().slice(0, 10);
+}
+function peekCardState(id){
+  return state.cards[id] || EMPTY_CARD_STATE;
 }
 function getCardState(id){
   if (!state.cards[id]) {
@@ -351,29 +373,29 @@ rebuildCardMap();
 function curLec(){ return DATA.lectures.find(l => l.id === view.lecId) || DATA.lectures[0] || null; }
 
 function effectiveCard(c){
-  const st = getCardState(c.id);
+  const st = peekCardState(c.id);
   if (st.custom) return Object.assign({}, c, st.custom);
   return c;
 }
 function activeItemCount(c){
   const ec = effectiveCard(c);
-  const cutSet = new Set(getCardState(c.id).cut);
+  const cutSet = new Set(peekCardState(c.id).cut || []);
   if (ec.kind === "판정") return ec.items.filter((_, i) => !cutSet.has(i)).length;
   return ec.ask.filter((_, i) => !cutSet.has(i)).length;
 }
 function isCardActive(c){
-  const st = getCardState(c.id);
+  const st = peekCardState(c.id);
   return !st.suspended && activeItemCount(c) > 0;
 }
 function isDue(c){
   if (!isCardActive(c)) return false;
-  const st = getCardState(c.id);
+  const st = peekCardState(c.id);
   return st.reps > 0 && st.due <= Date.now();
 }
 function isStudyable(c){
   // Anki와 동일: 아직 안 본 신규(reps===0) + 복습 기한 도래 + 방금 Again(10m learn-ahead)
   if (!isCardActive(c)) return false;
-  const st = getCardState(c.id);
+  const st = peekCardState(c.id);
   if (st.reps === 0) return true;
   if (st.due <= Date.now()) return true;
   if (st.ivl === 0 && st.due <= Date.now() + 15 * 60 * 1000) return true;
@@ -381,7 +403,7 @@ function isStudyable(c){
 }
 function isTodayWrong(c){
   if (!isCardActive(c)) return false;
-  return getCardState(c.id).wrongDay === todayKey();
+  return peekCardState(c.id).wrongDay === todayKey();
 }
 
 // ── SRS Scheduler ─────────────────────────────────────────
@@ -437,6 +459,7 @@ function setSyncBadge(cls, txt){
 function ghFetch(method, body){
   return fetch("https://api.github.com/gists/" + DATA.gistId, {
     method,
+    cache: "no-store",
     headers: {
       "Authorization": "Bearer " + cfg.token,
       "Accept": "application/vnd.github+json",
@@ -447,18 +470,42 @@ function ghFetch(method, body){
 }
 
 function mergeRemoteState(remote){
-  if (!remote) return;
+  let changed = false;
+  let localNewer = false;
+  if (!remote) return { changed, localNewer };
   const rCards = remote.cards || {};
   for (const [id, rst] of Object.entries(rCards)) {
+    if (!isCardStateTouched(rst)) continue;
     const lst = state.cards[id];
-    if (!lst || (rst.updatedAt || 0) > (lst.updatedAt || 0)) {
+    const rTs = rst.updatedAt || 0;
+    const lTs = (lst && lst.updatedAt) || 0;
+    if (!lst || rTs > lTs) {
       state.cards[id] = rst;
+      changed = true;
+    } else if (lTs > rTs) {
+      localNewer = true;
+    }
+  }
+  for (const [id, lst] of Object.entries(state.cards)) {
+    if (!isCardStateTouched(lst)) continue;
+    const rst = rCards[id];
+    if (!rst || (lst.updatedAt || 0) > (rst.updatedAt || 0)) {
+      localNewer = true;
     }
   }
   const rRead = remote.readSecs || {};
   for (const [k, ts] of Object.entries(rRead)) {
-    if (!state.readSecs[k] || ts > state.readSecs[k]) state.readSecs[k] = ts;
+    if (!state.readSecs[k] || ts > state.readSecs[k]) {
+      state.readSecs[k] = ts;
+      changed = true;
+    } else if (state.readSecs[k] > ts) {
+      localNewer = true;
+    }
   }
+  for (const [k, ts] of Object.entries(state.readSecs)) {
+    if (!rRead[k] || ts > rRead[k]) localNewer = true;
+  }
+  return { changed, localNewer };
 }
 
 function mergeWebRx(rxMap){
@@ -493,38 +540,55 @@ function mergeWebRx(rxMap){
 
 async function readGistFileText(fobj){
   if (!fobj) return "";
-  if (fobj.truncated && fobj.raw_url) {
-    const r = await fetch(fobj.raw_url);
+  if ((fobj.truncated || !fobj.content) && fobj.raw_url) {
+    const r = await fetch(fobj.raw_url, { cache: "no-store" });
+    if (!r.ok) throw new Error("raw HTTP " + r.status);
     return await r.text();
   }
   return fobj.content || "";
 }
 
+let lastPullAt = 0;
 async function pullSync(silent){
   if (!cfg.token) { setSyncBadge("", "☁ 로그인 필요"); return; }
-  if (!silent) setSyncBadge("busy", "☁ 불러오는 중…");
+  if (silent && Date.now() - lastPullAt < 1500) return;
+  lastPullAt = Date.now();
+  if (!silent) setSyncBadge("busy", "☁ 동기화 중…");
   try {
     const g = await ghFetch("GET");
     const files = g.files || {};
     let dataUpdated = false;
-    if (files["study_data.json"]) {
-      const raw = await readGistFileText(files["study_data.json"]);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.lectures) && parsed.lectures.length) {
-          if (!DATA.builtAt || (parsed.builtAt && parsed.builtAt !== DATA.builtAt) || !DATA.lectures.length) {
-            DATA.lectures = parsed.lectures;
-            DATA.builtAt = parsed.builtAt || "";
-            rebuildCardMap();
-            try { localStorage.setItem(LS_DATA, JSON.stringify({ builtAt: DATA.builtAt, lectures: DATA.lectures })); } catch {}
-            dataUpdated = true;
+    const df = files["study_data.json"];
+    if (df) {
+      const needData = !DATA.lectures.length || !cachedDataRawUrl || (df.raw_url && df.raw_url !== cachedDataRawUrl);
+      if (needData) {
+        const raw = await readGistFileText(df);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.lectures) && parsed.lectures.length) {
+            if (!DATA.builtAt || (parsed.builtAt && parsed.builtAt !== DATA.builtAt) || !DATA.lectures.length) {
+              DATA.lectures = parsed.lectures;
+              DATA.builtAt = parsed.builtAt || "";
+              rebuildCardMap();
+              dataUpdated = true;
+            }
+            cachedDataRawUrl = df.raw_url || "";
+            try { localStorage.setItem(LS_DATA, JSON.stringify({ builtAt: DATA.builtAt, rawUrl: cachedDataRawUrl, lectures: DATA.lectures })); } catch {}
           }
         }
       }
     }
+    let stateChanged = false;
+    let localNewer = false;
     if (files["web_state.json"]) {
       const sraw = await readGistFileText(files["web_state.json"]);
-      if (sraw) mergeRemoteState(JSON.parse(sraw));
+      if (sraw) {
+        const m = mergeRemoteState(JSON.parse(sraw));
+        stateChanged = m.changed;
+        localNewer = m.localNewer;
+      }
+    } else if (Object.keys(compactStateObj(state).cards).length || Object.keys(state.readSecs || {}).length) {
+      localNewer = true;
     }
     let rxApplied = 0;
     if (files["web_rx.json"]) {
@@ -535,31 +599,52 @@ async function pullSync(silent){
     pendingRxCount = leftReqs;
     if (leftReqs === 0 && rxPollTimer) { clearInterval(rxPollTimer); rxPollTimer = null; }
     saveLocal();
-    setSyncBadge("ok", leftReqs > 0 ? `☁ 처방 ${leftReqs}건 중…` : "☁ 동기화됨");
-    if (!silent || rxApplied > 0 || dataUpdated) render();
+    if (localNewer) {
+      if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+      await pushSync(true);
+    } else {
+      setSyncBadge("ok", leftReqs > 0 ? `☁ 처방 ${leftReqs}건 중…` : "☁ 동기화됨");
+    }
+    if (!silent || rxApplied > 0 || dataUpdated || (stateChanged && view.mode !== "quiz")) render();
+    if (!silent) toast(stateChanged ? "☁ 다른 기기 진도를 반영했습니다" : (localNewer ? "☁ 로컬 진도를 업로드했습니다" : "☁ 최신 상태입니다"));
   } catch (e) {
     setSyncBadge("err", "☁ 오프라인");
   }
 }
 
-async function pushSync(){
+async function pushSync(alreadyMerged){
   if (!cfg.token) return;
+  if (syncInFlight) { syncPending = true; return; }
+  syncInFlight = true;
+  syncPending = false;
   setSyncBadge("busy", "☁ 저장 중…");
   try {
-    // 먼저 최신 원격 병합 후 저장
-    const g = await ghFetch("GET");
-    const files = g.files || {};
-    if (files["web_state.json"] && files["web_state.json"].content) {
-      mergeRemoteState(JSON.parse(files["web_state.json"].content));
+    if (!alreadyMerged) {
+      // 먼저 최신 원격 병합 후 저장 (truncated 파일은 반드시 raw_url로 읽음)
+      const g = await ghFetch("GET");
+      const files = g.files || {};
+      if (files["web_state.json"]) {
+        const sraw = await readGistFileText(files["web_state.json"]);
+        if (!sraw) throw new Error("remote state empty");
+        mergeRemoteState(JSON.parse(sraw));
+      }
+      if (files["web_rx.json"]) {
+        const rraw = await readGistFileText(files["web_rx.json"]);
+        if (rraw) mergeWebRx(JSON.parse(rraw));
+      }
     }
-    if (files["web_rx.json"] && files["web_rx.json"].content) {
-      mergeWebRx(JSON.parse(files["web_rx.json"].content));
-    }
-    await ghFetch("PATCH", { files: { "web_state.json": { content: JSON.stringify(state) } } });
+    const payload = compactStateObj(state);
+    await ghFetch("PATCH", { files: { "web_state.json": { content: JSON.stringify(payload) } } });
     saveLocal();
-    setSyncBadge("ok", "☁ 동기화됨");
+    setSyncBadge("ok", pendingRxCount > 0 ? `☁ 처방 ${pendingRxCount}건 중…` : "☁ 동기화됨");
   } catch (e) {
     setSyncBadge("err", "☁ 저장 실패");
+  } finally {
+    syncInFlight = false;
+    if (syncPending) {
+      syncPending = false;
+      scheduleSync();
+    }
   }
 }
 
@@ -567,7 +652,7 @@ function scheduleSync(){
   if (!cfg.token) return;
   setSyncBadge("busy", "☁ 저장 대기");
   if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(pushSync, 2800);
+  syncTimer = setTimeout(() => { syncTimer = null; pushSync(); }, 1800);
 }
 window.addEventListener("visibilitychange", () => {
   if (document.hidden) {
@@ -575,6 +660,9 @@ window.addEventListener("visibilitychange", () => {
   } else if (cfg.token) {
     pullSync(true);
   }
+});
+window.addEventListener("pagehide", () => {
+  if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; pushSync(); }
 });
 window.addEventListener("focus", () => { if (cfg.token) pullSync(true); });
 
