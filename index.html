@@ -163,6 +163,9 @@ input{font:inherit}
 .k-원리 .rx-tag{color:var(--violet)}
 .k-구분 .rx-tag{color:var(--blue)}
 .k-연상 .rx-tag{color:var(--amber)}
+.why-box{margin-top:12px;border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.55;background:var(--violet-bg);border-left:4px solid #7950f2;color:var(--ink)}
+.why-box b{color:var(--violet);margin-right:5px}
+.note-body p{margin:8px 0}
 .q-src{margin-top:12px;font-size:11.5px;color:#868e96}
 
 /* Bottom fixed bar */
@@ -920,7 +923,7 @@ function renderLecture(app){
       </div>
       <div class="sec-bar"><i style="width:${pct}%"></i></div>
       <div class="sec-acts">
-        <button class="btn soft" data-note="${s.idx}">📖 정리본 훑기</button>
+        <button class="btn soft" data-note="${s.idx}">${s.hasStory ? "📖 순차 해설" : "📖 정리본 훑기"}</button>
         ${sRemain.length
           ? `<button class="btn primary" data-quiz="${s.idx}">⚡ 퀴즈 (남은 ${sRemain.length})</button>`
           : `<button class="btn" data-quiz-all="${s.idx}" ${sActive.length ? "" : "disabled"}>✅ 완료 · 전체 재연습 (${sActive.length})</button>`}
@@ -951,7 +954,7 @@ function renderLecture(app){
 }
 
 function openNote(secIdx){
-  view = { mode: "note", lecId: curLec().id, secIdx, tape: false };
+  view = { mode: "note", lecId: curLec().id, secIdx, tape: false, noteTab: "story" };
   window.scrollTo(0, 0);
   render();
 }
@@ -961,24 +964,37 @@ function renderNote(app, dock){
   const sec = lec.sections[view.secIdx];
   const sc = lec.cards.filter(c => c.sec === sec.idx && isStudyable(c));
   const scAll = lec.cards.filter(c => c.sec === sec.idx && isCardActive(c));
+  const hasOrig = !!sec.origHtml;
+  const tab = (hasOrig && view.noteTab === "orig") ? "orig" : "story";
+  const bodyContent = tab === "orig" ? sec.origHtml : sec.html;
+  const tabToggleHtml = hasOrig
+    ? `<div class="mode-seg">
+         <button type="button" class="${tab === "story" ? "on" : ""}" data-ntab="story">순차 해설</button>
+         <button type="button" class="${tab === "orig" ? "on" : ""}" data-ntab="orig">원본 요약</button>
+       </div>`
+    : "";
 
   app.innerHTML = `
     <div class="note-hdr">
       <button class="btn sm" id="noteBack">← 목차</button>
       <div style="font-weight:800;font-size:16px;flex:1">${sec.idx + 1}. ${esc(sec.title)} <span style="color:var(--muted);font-weight:500;font-size:13px">${esc(sec.pages)}</span></div>
+      ${tabToggleHtml}
       <button class="btn sm ${view.tape ? "soft" : ""}" id="btnTape">${view.tape ? "👁 테이프 끄기" : "🙈 파란 칸 가리기"}</button>
     </div>
-    <div class="note-body ${view.tape ? "tape" : ""}" id="noteBody">${sec.html}</div>
+    <div class="note-body ${view.tape ? "tape" : ""}" id="noteBody">${bodyContent}</div>
   `;
 
   dock.innerHTML = `<div class="dock-in">
     <button class="btn primary full" id="noteGoQuiz">${sc.length
-      ? `✅ 훑기 완료 → 이 섹션 남은 퀴즈 풀기 (${sc.length}장) →`
+      ? `✅ 이해 완료 → 이 섹션 남은 퀴즈 풀기 (${sc.length}장) →`
       : `✅ 이 섹션 완료 · 전체 재연습 (${scAll.length}장) →`}</button>
   </div>`;
 
   document.getElementById("noteBack").onclick = () => { view.mode = "lecture"; render(); };
   document.getElementById("btnTape").onclick = () => { view.tape = !view.tape; render(); };
+  app.querySelectorAll("[data-ntab]").forEach(b => {
+    b.onclick = () => { view.noteTab = b.dataset.ntab; render(); };
+  });
   document.getElementById("noteBody").onclick = e => {
     if (view.tape && e.target.classList.contains("kw")) e.target.classList.toggle("rev");
   };
@@ -1194,6 +1210,10 @@ function renderQuiz(app, dock){
     }
   }
 
+  const whyHtml = (quiz.revealed && ec.why)
+    ? `<div class="why-box"><b>💡 핵심 고리</b>${esc(ec.why)}</div>`
+    : "";
+
   let rxHtml = "";
   if (quiz.revealed && st.rx && st.rx.length) {
     rxHtml = `<div class="rx-list">` + st.rx.map(r => {
@@ -1226,6 +1246,7 @@ function renderQuiz(app, dock){
       <div class="q-title">${esc(ec.title)}</div>
       <div id="qBody">${bodyHtml}</div>
       ${choiceHtml}
+      ${whyHtml}
       ${rxHtml}
       ${quiz.revealed ? `<div class="q-src">${esc(ec.src)} · 팁: 이미 외운 항목은 옆의 × 버튼으로 바로 컷하세요</div>` : ""}
     </div>
