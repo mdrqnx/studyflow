@@ -80,9 +80,18 @@ input{font:inherit}
 
 /* Note View */
 .note-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.note-body{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);font-size:15px;line-height:1.7}
-.note-body h4{margin:16px 0 6px;font-size:15px;color:var(--blue);border-bottom:1px solid #eef0f3;padding-bottom:3px}
+.note-body{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow);font-size:15px;line-height:1.75}
+.note-body h4{margin:18px 0 7px;font-size:15px;color:var(--blue);border-bottom:1px solid #eef0f3;padding-bottom:3px}
 .note-body h4:first-child{margin-top:0}
+.note-body.story-mode{font-size:15px;line-height:1.82;color:#212529;padding:20px 22px}
+.note-body.story-mode h4{margin:24px 0 9px;font-size:15.5px;font-weight:800;color:#111315;border-bottom:none;padding-bottom:0;letter-spacing:-.2px}
+.note-body.story-mode h4:first-child{margin-top:0}
+.note-body.story-mode p{margin:9px 0}
+.note-body.story-mode b{font-weight:700;color:#111315}
+.note-body.story-mode .li{margin:5px 0}
+.note-body .term{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace,"Pretendard",sans-serif;font-size:0.89em;font-weight:500;color:#495057;background:#f1f3f5;padding:1.5px 6px;border-radius:5px;border:1px solid #e9ecef;margin:0 1px;word-break:keep-all}
+.note-body.tape .term{background:#e9ecef;color:transparent;border-color:#dee2e6;cursor:pointer;user-select:none}
+.note-body.tape .term.rev{background:#f1f3f5;color:#212529}
 .note-body .li{display:flex;gap:7px;margin:4px 0}
 .note-body .lv1{margin-left:16px}
 .note-body .lv2{margin-left:32px}
@@ -92,7 +101,7 @@ input{font:inherit}
 .note-body.tape .kw{background:#d0ebff;color:transparent;cursor:pointer;user-select:none}
 .note-body.tape .kw.rev{background:var(--blue-bg);color:var(--blue)}
 .note-body .star{color:#e8590c;font-size:11px;font-weight:700;margin-left:4px}
-.note-body .aside{color:#868e96;font-size:13px}
+.note-body .aside{color:#868e96;font-size:13.5px}
 .note-body .ban{color:var(--red);font-size:12px;font-weight:600}
 .tbl-wrap{overflow-x:auto;margin:10px 0}
 .nt-tbl{border-collapse:collapse;width:100%;font-size:13.5px}
@@ -974,14 +983,15 @@ function renderNote(app, dock){
        </div>`
     : "";
 
+  const isStoryView = !!sec.hasStory && tab === "story";
   app.innerHTML = `
     <div class="note-hdr">
       <button class="btn sm" id="noteBack">← 목차</button>
       <div style="font-weight:800;font-size:16px;flex:1">${sec.idx + 1}. ${esc(sec.title)} <span style="color:var(--muted);font-weight:500;font-size:13px">${esc(sec.pages)}</span></div>
       ${tabToggleHtml}
-      <button class="btn sm ${view.tape ? "soft" : ""}" id="btnTape">${view.tape ? "👁 테이프 끄기" : "🙈 파란 칸 가리기"}</button>
+      <button class="btn sm ${view.tape ? "soft" : ""}" id="btnTape">${view.tape ? "👁 가리기 끄기" : (isStoryView ? "🙈 용어 가리기" : "🙈 파란 칸 가리기")}</button>
     </div>
-    <div class="note-body ${view.tape ? "tape" : ""}" id="noteBody">${bodyContent}</div>
+    <div class="note-body ${isStoryView ? "story-mode" : ""} ${view.tape ? "tape" : ""}" id="noteBody">${bodyContent}</div>
   `;
 
   dock.innerHTML = `<div class="dock-in">
@@ -996,7 +1006,7 @@ function renderNote(app, dock){
     b.onclick = () => { view.noteTab = b.dataset.ntab; render(); };
   });
   document.getElementById("noteBody").onclick = e => {
-    if (view.tape && e.target.classList.contains("kw")) e.target.classList.toggle("rev");
+    if (view.tape && (e.target.classList.contains("kw") || e.target.classList.contains("term"))) e.target.classList.toggle("rev");
   };
   document.getElementById("noteGoQuiz").onclick = () => {
     state.readSecs[lec.id + ":" + sec.idx] = Date.now();
