@@ -29,24 +29,47 @@ input{font:inherit}
 
 .wrap{max-width:780px;margin:0 auto;padding:14px 14px 110px}
 
-/* Home dashboard: professor groups + lecture grid */
+/* Home dashboard: subject tabs + overview + professor groups + lecture grid */
+.subj-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subj-tab{padding:6px 13px;border-radius:18px;font-size:13px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--muted)}
+.subj-tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.overview-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:12px;box-shadow:var(--shadow)}
+.ov-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.ov-title{font-size:14px;font-weight:800;color:var(--ink)}
+.ov-sub{font-size:12px;font-weight:700;color:var(--muted)}
+.ov-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:700;color:var(--muted)}
+.ov-legend span{display:inline-flex;align-items:center;gap:4px}
+.dot-c{display:inline-block;width:8px;height:8px;border-radius:50%}
+.dot-c.safe{background:var(--green)}
+.dot-c.due{background:#f76707}
+.dot-c.fresh{background:#ced4da}
+.sbar{display:flex;height:7px;background:#e9ecef;border-radius:5px;overflow:hidden;width:100%}
+.sbar.lg{height:9px;border-radius:6px}
+.sbar.sm{height:5px}
+.sbar > i{display:block;height:100%;transition:width .25s}
+.sbar .sb-safe{background:var(--green)}
+.sbar .sb-due{background:#f76707}
 .hero-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
 .prof-group{margin-bottom:20px}
-.prof-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px}
-.prof-name{font-size:13.5px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:6px}
+.prof-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 6px;flex-wrap:wrap}
+.prof-name{font-size:14px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:7px}
 .prof-cnt{font-size:12px;font-weight:600;color:var(--muted)}
-.lec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px}
-.lec-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;box-shadow:var(--shadow);transition:transform .08s,border-color .12s;display:flex;flex-direction:column;gap:6px}
+.prof-meta{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:11.5px;font-weight:600;color:var(--muted);flex-wrap:wrap}
+.prof-meta .sbar{width:96px;flex:0 0 96px}
+.lec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.lec-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;text-align:left;box-shadow:var(--shadow);transition:transform .08s,border-color .12s;display:flex;flex-direction:column;gap:7px}
 @media (hover:hover) and (pointer:fine){.lec-card:hover{border-color:#a5d8ff}}
 .lec-card:active{transform:scale(.985)}
 .lec-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .lec-num{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:8px;font-size:11.5px;font-weight:800;background:#f1f3f5;color:var(--ink)}
-.lec-due{padding:2px 7px;border-radius:8px;font-size:11px;font-weight:800;background:var(--blue-bg);color:var(--blue)}
-.lec-due.done{background:var(--green-bg);color:var(--green)}
+.lec-pills{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.lp{padding:2px 7px;border-radius:8px;font-size:11px;font-weight:800;white-space:nowrap}
+.lp.due{background:#fff4e6;color:#d9480f}
+.lp.fresh{background:var(--blue-bg);color:var(--blue)}
+.lp.done{background:var(--green-bg);color:var(--green)}
 .lec-title{font-size:14.5px;font-weight:800;line-height:1.35;color:var(--ink)}
-.lec-sub{font-size:12px;color:var(--muted)}
-.lec-bar{height:5px;background:#eef0f3;border-radius:4px;overflow:hidden;margin-top:2px}
-.lec-bar > i{display:block;height:100%;background:var(--green);transition:width .25s}
+.lec-sub{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lec-tmrw{color:#d9480f;font-weight:700}
 
 .lec-hdr{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .lec-hdr-info{flex:1;min-width:180px}
@@ -335,7 +358,7 @@ if (!DATA.lectures || !DATA.lectures.length) {
     }
   } catch {}
 }
-let view = { mode: "home", lecId: (DATA.lectures[0] && DATA.lectures[0].id) || "", secIdx: 0, tape: false };
+let view = { mode: "home", lecId: (DATA.lectures[0] && DATA.lectures[0].id) || "", secIdx: 0, tape: false, subj: "all" };
 let quiz = null;
 let syncTimer = null;
 let syncInFlight = false;
@@ -436,7 +459,8 @@ function isCardActive(c){
 function isDue(c){
   if (!isCardActive(c)) return false;
   const st = peekCardState(c.id);
-  return st.reps > 0 && st.due <= Date.now();
+  if (st.reps === 0) return false;
+  return isStudyable(c);
 }
 function isStudyable(c){
   // Anki와 동일: 아직 안 본 신규(reps===0) + 복습 기한 도래 + 방금 Again(10m learn-ahead)
@@ -451,6 +475,34 @@ function isTodayWrong(c){
   if (!isCardActive(c)) return false;
   return peekCardState(c.id).wrongDay === todayKey();
 }
+function calcCardStats(cards){
+  const now = Date.now();
+  const tmrwEnd = studyDayRolloverMs(2);
+  let total = 0, safe = 0, due = 0, fresh = 0, tomorrow = 0;
+  for (const c of cards) {
+    if (!isCardActive(c)) continue;
+    total++;
+    const st = peekCardState(c.id);
+    if (st.reps === 0) {
+      fresh++;
+    } else if (st.due <= now || (st.ivl === 0 && st.due <= now + 15 * 60 * 1000)) {
+      due++;
+    } else {
+      safe++;
+      if (st.due < tmrwEnd) tomorrow++;
+    }
+  }
+  const seen = safe + due;
+  const seenPct = total ? Math.round((seen / total) * 100) : 100;
+  const safePct = total ? (safe / total) * 100 : 100;
+  const duePct = total ? (due / total) * 100 : 0;
+  return { total, safe, due, fresh, tomorrow, seen, seenPct, safePct, duePct };
+}
+function renderStackedBar(st, sizeCls){
+  return `<div class="sbar ${sizeCls || ""}"><i class="sb-safe" style="width:${st.safePct.toFixed(1)}%"></i><i class="sb-due" style="width:${st.duePct.toFixed(1)}%"></i></div>`;
+}
+const SUBJ_LABELS = { biochem: "생화학", gross: "해부학", histo: "조직학", embryo: "발생학" };
+function subjLabel(s){ return SUBJ_LABELS[(s || "").toLowerCase()] || s || "기타"; }
 
 // ── SRS Scheduler ─────────────────────────────────────────
 function studyDayRolloverMs(daysFromToday){
@@ -843,19 +895,55 @@ function renderHome(app){
     return;
   }
 
-  const allCards = DATA.lectures.flatMap(l => l.cards);
+  // 과목 필터 탭 (2개 이상 과목이 있을 때만 표시)
+  const subjs = [];
+  DATA.lectures.forEach(l => {
+    const s = (l.subject || "기타").toLowerCase();
+    if (!subjs.includes(s)) subjs.push(s);
+  });
+  const curSubj = (view.subj && subjs.includes(view.subj)) ? view.subj : "all";
+  const visibleLecs = curSubj === "all"
+    ? DATA.lectures
+    : DATA.lectures.filter(l => (l.subject || "기타").toLowerCase() === curSubj);
+
+  const allCards = visibleLecs.flatMap(l => l.cards);
   const allDue = allCards.filter(isDue);
   const allWrong = allCards.filter(isTodayWrong);
+  const allSt = calcCardStats(allCards);
 
-  let html = `<div class="hero-grid">
-    <button class="qbtn due" id="allDue"><div class="qt">🔥 전체 복습할 카드</div><div class="qn">${allDue.length}장</div></button>
+  let html = "";
+  if (subjs.length > 1) {
+    html += `<div class="subj-tabs">` +
+      `<button class="subj-tab ${curSubj === "all" ? "on" : ""}" data-subj="all">전체 (${DATA.lectures.length})</button>` +
+      subjs.map(s => {
+        const cnt = DATA.lectures.filter(l => (l.subject || "기타").toLowerCase() === s).length;
+        return `<button class="subj-tab ${curSubj === s ? "on" : ""}" data-subj="${esc(s)}">${esc(subjLabel(s))} (${cnt})</button>`;
+      }).join("") +
+      `</div>`;
+  }
+
+  html += `<div class="overview-card">
+    <div class="ov-top">
+      <div class="ov-title">1회독 진행 ${allSt.seen}/${allSt.total}장 (${allSt.seenPct}%)</div>
+      <div class="ov-sub">${allSt.tomorrow ? `📅 내일 예정 +${allSt.tomorrow}장` : "📅 내일 예정 없음"}</div>
+    </div>
+    ${renderStackedBar(allSt, "lg")}
+    <div class="ov-legend">
+      <span><i class="dot-c safe"></i>통과 ${allSt.safe}</span>
+      <span><i class="dot-c due"></i>지금 복습 ${allSt.due}</span>
+      <span><i class="dot-c fresh"></i>신규 ${allSt.fresh}</span>
+    </div>
+  </div>`;
+
+  html += `<div class="hero-grid">
+    <button class="qbtn due" id="allDue"><div class="qt">🔥 지금 복습할 카드</div><div class="qn">${allDue.length}장</div></button>
     <button class="qbtn wrong" id="allWrong"><div class="qt">🌙 오늘 틀린 것 (5분 리프레시)</div><div class="qn">${allWrong.length}장</div></button>
   </div>`;
 
   // 교수별로 그룹화 (등장 순서 유지)
   const groups = [];
   const gMap = {};
-  DATA.lectures.forEach(l => {
+  visibleLecs.forEach(l => {
     const p = profOf(l);
     if (!gMap[p]) { gMap[p] = { prof: p, lectures: [] }; groups.push(gMap[p]); }
     gMap[p].lectures.push(l);
@@ -864,36 +952,41 @@ function renderHome(app){
   groups.forEach((g, gi) => {
     const gCards = g.lectures.flatMap(l => l.cards);
     const gDue = gCards.filter(isDue);
-    const gActive = gCards.filter(isCardActive);
+    const gSt = calcCardStats(gCards);
     html += `<div class="prof-group">
       <div class="prof-hdr">
-        <div class="prof-name">${esc(g.prof)} <span class="prof-cnt">${g.lectures.length}강 · ${gActive.length}장</span></div>
+        <div class="prof-name">${esc(g.prof)} <span class="prof-cnt">${g.lectures.length}강 · 1회독 ${gSt.seenPct}%</span></div>
         <div style="display:flex;gap:6px">
           ${gDue.length ? `<button class="btn sm soft" data-pdue="${gi}">복습 ${gDue.length}</button>` : ""}
           <button class="btn sm" data-pall="${gi}">섞어 풀기</button>
         </div>
       </div>
+      <div class="prof-meta">
+        ${renderStackedBar(gSt, "sm")}
+        <span>통과 ${gSt.safe} · 복습 ${gSt.due} · 신규 ${gSt.fresh}${gSt.tomorrow ? ` · 내일 +${gSt.tomorrow}` : ""}</span>
+      </div>
       <div class="lec-grid">`;
 
     g.lectures.forEach(l => {
-      const act = l.cards.filter(isCardActive);
-      const rem = act.filter(isStudyable);
-      const done = act.length - rem.length;
-      const due = act.filter(isDue);
-      const pct = act.length ? Math.round((done / act.length) * 100) : 100;
-      const badge = due.length
-        ? `<span class="lec-due">복습 ${due.length}</span>`
-        : (rem.length === 0 && act.length > 0
-          ? `<span class="lec-due done">✓ 완료</span>`
-          : `<span class="lec-sub">남은 ${rem.length}</span>`);
+      const st = calcCardStats(l.cards);
+      let pills = "";
+      if (st.due === 0 && st.fresh === 0 && st.total > 0) {
+        pills = `<span class="lp done">✓ 완료</span>`;
+      } else {
+        if (st.due > 0) pills += `<span class="lp due">복습 ${st.due}</span>`;
+        if (st.fresh > 0) pills += `<span class="lp fresh">신규 ${st.fresh}</span>`;
+      }
       html += `<button class="lec-card" data-open-lec="${l.id}">
         <div class="lec-top">
           <span class="lec-num">${esc(l.unit)}강</span>
-          ${badge}
+          <span class="lec-pills">${pills}</span>
         </div>
         <div class="lec-title">${esc(shortLecTitle(l))}</div>
-        <div class="lec-sub">${l.noNote ? `기출 전용 · ` : `${l.sections.length}섹션 · `}통과 ${done}/${act.length}장</div>
-        <div class="lec-bar"><i style="width:${pct}%"></i></div>
+        ${renderStackedBar(st, "sm")}
+        <div class="lec-sub">
+          <span>통과 ${st.safe}/${st.total}장</span>
+          <span>${st.tomorrow ? `<span class="lec-tmrw">내일 +${st.tomorrow}</span>` : (l.noNote ? "기출 전용" : `${l.sections.length}섹션`)}</span>
+        </div>
       </button>`;
     });
 
@@ -902,8 +995,12 @@ function renderHome(app){
 
   app.innerHTML = html;
 
-  document.getElementById("allDue").onclick = () => startQuiz("전체 복습", allDue, -1, true, "home");
-  document.getElementById("allWrong").onclick = () => startQuiz("오늘 틀린 것 (전체)", allWrong, -1, true, "home");
+  app.querySelectorAll("[data-subj]").forEach(b => b.onclick = () => {
+    view.subj = b.dataset.subj;
+    render();
+  });
+  document.getElementById("allDue").onclick = () => startQuiz("지금 복습", allDue, -1, true, "home");
+  document.getElementById("allWrong").onclick = () => startQuiz("오늘 틀린 것", allWrong, -1, true, "home");
   app.querySelectorAll("[data-open-lec]").forEach(b => b.onclick = () => {
     view.lecId = b.dataset.openLec;
     view.mode = "lecture";
@@ -926,16 +1023,27 @@ function renderLecture(app){
   const dueCards = lec.cards.filter(isDue);
   const wrongCards = lec.cards.filter(isTodayWrong);
   const activeCards = lec.cards.filter(isCardActive);
+  const lecSt = calcCardStats(lec.cards);
 
   let html = `<div class="lec-hdr">
     <button class="btn sm" id="lecBack">← 전체 강의</button>
     <div class="lec-hdr-info">
       <div style="font-size:18px;font-weight:800;line-height:1.3">${esc(lec.title)}</div>
-      <div style="font-size:12px;color:var(--muted)">${esc(lec.subtitle)} · 활성 ${activeCards.length}/${lec.cards.length}장</div>
+      <div style="font-size:12px;color:var(--muted)">${esc(lec.subtitle)} · 1회독 ${lecSt.seen}/${lecSt.total}장 (${lecSt.seenPct}%)</div>
     </div>
     <select class="lec-select" id="lecJump">` + DATA.lectures.map(l =>
       `<option value="${l.id}" ${l.id === lec.id ? "selected" : ""}>${esc(l.unit)} · ${esc(shortLecTitle(l))}</option>`
     ).join("") + `</select>
+  </div>`;
+
+  html += `<div class="overview-card" style="padding:10px 13px;margin-bottom:10px">
+    ${renderStackedBar(lecSt, "")}
+    <div class="ov-legend" style="margin-top:6px">
+      <span><i class="dot-c safe"></i>통과 ${lecSt.safe}</span>
+      <span><i class="dot-c due"></i>복습 ${lecSt.due}</span>
+      <span><i class="dot-c fresh"></i>신규 ${lecSt.fresh}</span>
+      ${lecSt.tomorrow ? `<span style="margin-left:auto;color:#d9480f">📅 내일 +${lecSt.tomorrow}</span>` : ""}
+    </div>
   </div>`;
 
   html += `<div class="quick-grid">
@@ -950,10 +1058,12 @@ function renderLecture(app){
     const sCards = lec.cards.filter(c => c.sec === s.idx);
     const sActive = sCards.filter(isCardActive);
     const sRemain = sActive.filter(isStudyable);
-    const sDone = sActive.length - sRemain.length;
-    const sDue = sActive.filter(isDue);
-    const pct = sActive.length ? Math.round((sDone / sActive.length) * 100) : 100;
+    const sSt = calcCardStats(sCards);
     const isRead = !!state.readSecs[lec.id + ":" + s.idx];
+    const qParts = [];
+    if (sSt.due) qParts.push(`복습 ${sSt.due}`);
+    if (sSt.fresh) qParts.push(`신규 ${sSt.fresh}`);
+    const qLbl = qParts.join(" · ");
     html += `<div class="sec-card">
       <div class="sec-top">
         <div>
@@ -961,16 +1071,18 @@ function renderLecture(app){
           <div class="sec-meta">
             ${s.pages ? `<span>${esc(s.pages)}</span>` : ""}
             ${!lec.noNote && isRead ? '<span style="color:var(--green);font-weight:700">✓ 훑음</span>' : ""}
-            <span>통과 ${sDone}/${sActive.length}장</span>
-            ${sDue.length ? `<span style="color:var(--blue);font-weight:700">복습 ${sDue.length}</span>` : ""}
+            <span>통과 ${sSt.safe}/${sSt.total}장</span>
+            ${sSt.due ? `<span style="color:#d9480f;font-weight:700">복습 ${sSt.due}</span>` : ""}
+            ${sSt.fresh ? `<span style="color:var(--blue);font-weight:700">신규 ${sSt.fresh}</span>` : ""}
+            ${sSt.tomorrow ? `<span style="color:#d9480f">내일 +${sSt.tomorrow}</span>` : ""}
           </div>
         </div>
       </div>
-      <div class="sec-bar"><i style="width:${pct}%"></i></div>
+      <div style="margin:9px 0 10px">${renderStackedBar(sSt, "sm")}</div>
       <div class="sec-acts">
         ${lec.noNote ? "" : `<button class="btn soft" data-note="${s.idx}">${s.hasStory ? "📖 순차 해설" : "📖 정리본 훑기"}</button>`}
         ${sRemain.length
-          ? `<button class="btn primary ${lec.noNote ? "full" : ""}" data-quiz="${s.idx}">${lec.noNote ? `⚡ 기출 바로 풀기 (남은 ${sRemain.length})` : `⚡ 퀴즈 (남은 ${sRemain.length})`}</button>`
+          ? `<button class="btn primary ${lec.noNote ? "full" : ""}" data-quiz="${s.idx}">${lec.noNote ? `⚡ 기출 풀기 (${qLbl})` : `⚡ 퀴즈 (${qLbl})`}</button>`
           : `<button class="btn ${lec.noNote ? "full" : ""}" data-quiz-all="${s.idx}" ${sActive.length ? "" : "disabled"}>✅ 완료 · 전체 재연습 (${sActive.length})</button>`}
       </div>
     </div>`;
