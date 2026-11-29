@@ -144,6 +144,24 @@ input{font:inherit}
 .my-pick.o{background:var(--blue-bg);color:var(--blue);border:1px solid #a5d8ff}
 .my-pick.x{background:var(--red-bg);color:var(--red);border:1px solid #ffc9c9}
 
+/* Past-exam MCQ */
+.mcq-list{display:flex;flex-direction:column;gap:8px}
+.mcq-opt{width:100%;text-align:left;padding:11px 13px;border-radius:11px;border:1.5px solid #e5e8ec;background:#fafbfc;transition:border-color .1s,background .1s,transform .06s;display:flex;flex-direction:column;gap:5px}
+.mcq-opt:not(.rev):hover{border-color:#74c0fc;background:#f4faff}
+.mcq-opt:not(.rev):active{transform:scale(.99)}
+.mcq-opt-top{display:flex;align-items:flex-start;gap:8px;font-size:15.5px;line-height:1.52;color:var(--ink)}
+.mcq-num{font-weight:800;color:var(--blue);flex:0 0 auto;min-width:18px}
+.mcq-opt.is-ans{border-color:#51cf66;background:var(--green-bg)}
+.mcq-opt.is-ans .mcq-num,.mcq-opt.is-ans .mcq-txt{color:#1b5e20;font-weight:700}
+.mcq-opt.is-wrong{border-color:#ff8787;background:var(--red-bg)}
+.mcq-opt.is-wrong .mcq-num,.mcq-opt.is-wrong .mcq-txt{color:var(--red);font-weight:700}
+.mcq-opt.is-dim{opacity:.78}
+.mcq-sol{margin-left:26px;font-size:13.5px;line-height:1.5;color:#495057;padding-top:4px;border-top:1px dashed rgba(0,0,0,.09)}
+.mcq-opt.is-ans .mcq-sol{color:#1b5e20;font-weight:600}
+.mcq-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:800;vertical-align:middle}
+.mcq-badge.ok{background:#d3f9d8;color:#2b8a3e}
+.mcq-badge.no{background:#ffe3e3;color:#c92a2a}
+
 /* Table in quiz */
 .q-tbl{border-collapse:collapse;width:100%;font-size:14.5px}
 .q-tbl th,.q-tbl td{border:1px solid #cfd4da;padding:7px 9px;text-align:left;vertical-align:top;line-height:1.5}
@@ -406,6 +424,7 @@ function effectiveCard(c){
 }
 function activeItemCount(c){
   const ec = effectiveCard(c);
+  if (ec.kind === "객관식") return 1;
   const cutSet = new Set(peekCardState(c.id).cut || []);
   if (ec.kind === "판정") return ec.items.filter((_, i) => !cutSet.has(i)).length;
   return ec.ask.filter((_, i) => !cutSet.has(i)).length;
@@ -857,7 +876,7 @@ function renderHome(app){
           ${badge}
         </div>
         <div class="lec-title">${esc(shortLecTitle(l))}</div>
-        <div class="lec-sub">${l.sections.length}섹션 · 통과 ${done}/${act.length}장</div>
+        <div class="lec-sub">${l.noNote ? `기출 전용 · ` : `${l.sections.length}섹션 · `}통과 ${done}/${act.length}장</div>
         <div class="lec-bar"><i style="width:${pct}%"></i></div>
       </button>`;
     });
@@ -909,7 +928,7 @@ function renderLecture(app){
     <button class="qbtn all" id="goAll"><div class="qt">🔀 전체 섞기</div><div class="qn">${activeCards.length}장</div></button>
   </div>`;
 
-  html += `<div style="font-size:12px;font-weight:800;color:var(--muted);margin:14px 2px 8px">섹션별 마이크로 루프 (정리본 가볍게 훑기 → 바로 퀴즈)</div>`;
+  html += `<div style="font-size:12px;font-weight:800;color:var(--muted);margin:14px 2px 8px">${lec.noNote ? "기출 · 수업 강조 세트 (정리본 없이 바로 문제 풀이)" : "섹션별 마이크로 루프 (정리본 가볍게 훑기 → 바로 퀴즈)"}</div>`;
 
   lec.sections.forEach(s => {
     const sCards = lec.cards.filter(c => c.sec === s.idx);
@@ -924,8 +943,8 @@ function renderLecture(app){
         <div>
           <div class="sec-title">${s.idx + 1}. ${esc(s.title)}</div>
           <div class="sec-meta">
-            <span>${esc(s.pages)}</span>
-            ${isRead ? '<span style="color:var(--green);font-weight:700">✓ 훑음</span>' : ""}
+            ${s.pages ? `<span>${esc(s.pages)}</span>` : ""}
+            ${!lec.noNote && isRead ? '<span style="color:var(--green);font-weight:700">✓ 훑음</span>' : ""}
             <span>통과 ${sDone}/${sActive.length}장</span>
             ${sDue.length ? `<span style="color:var(--blue);font-weight:700">복습 ${sDue.length}</span>` : ""}
           </div>
@@ -933,10 +952,10 @@ function renderLecture(app){
       </div>
       <div class="sec-bar"><i style="width:${pct}%"></i></div>
       <div class="sec-acts">
-        <button class="btn soft" data-note="${s.idx}">${s.hasStory ? "📖 순차 해설" : "📖 정리본 훑기"}</button>
+        ${lec.noNote ? "" : `<button class="btn soft" data-note="${s.idx}">${s.hasStory ? "📖 순차 해설" : "📖 정리본 훑기"}</button>`}
         ${sRemain.length
-          ? `<button class="btn primary" data-quiz="${s.idx}">⚡ 퀴즈 (남은 ${sRemain.length})</button>`
-          : `<button class="btn" data-quiz-all="${s.idx}" ${sActive.length ? "" : "disabled"}>✅ 완료 · 전체 재연습 (${sActive.length})</button>`}
+          ? `<button class="btn primary ${lec.noNote ? "full" : ""}" data-quiz="${s.idx}">${lec.noNote ? `⚡ 기출 바로 풀기 (남은 ${sRemain.length})` : `⚡ 퀴즈 (남은 ${sRemain.length})`}</button>`
+          : `<button class="btn ${lec.noNote ? "full" : ""}" data-quiz-all="${s.idx}" ${sActive.length ? "" : "disabled"}>✅ 완료 · 전체 재연습 (${sActive.length})</button>`}
       </div>
     </div>`;
   });
@@ -1021,7 +1040,7 @@ function renderNote(app, dock){
 function startQuiz(title, cards, secIdx, doShuffle, backMode){
   if (!cards.length) { toast("풀 카드가 없습니다"); return; }
   const q = doShuffle ? shuffle(cards.map(c => c.id)) : cards.map(c => c.id);
-  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, choiceBank: [], choicePicks: [], stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
+  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceBank: [], choicePicks: [], stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
   prepareCardOrder();
   view.mode = "quiz";
   window.scrollTo(0, 0);
@@ -1047,7 +1066,7 @@ function ansScript(s){
 }
 function extractCardAnswers(c, onlyActive){
   const ec = effectiveCard(c);
-  if (ec.kind === "판정") return [];
+  if (ec.kind === "판정" || ec.kind === "객관식") return [];
   const cutSet = new Set(peekCardState(c.id).cut || []);
   const askMap = {};
   (ec.ask || []).forEach((bIdx, slot) => { askMap[bIdx] = slot; });
@@ -1068,7 +1087,7 @@ function extractCardAnswers(c, onlyActive){
 }
 function buildChoiceBank(c){
   const ec = effectiveCard(c);
-  if (ec.kind === "판정") return [];
+  if (ec.kind === "판정" || ec.kind === "객관식") return [];
   const rawAns = extractCardAnswers(c, true);
   const uniqAns = [];
   const seen = new Set();
@@ -1129,14 +1148,21 @@ function prepareCardOrder(){
   if (!c) return;
   quiz.judgePicks = {};
   quiz.choicePicks = [];
+  quiz.mcqPick = -1;
   const ec = effectiveCard(c);
-  if (ec.kind === "판정") {
+  if (ec.kind === "객관식") {
+    quiz.mcqOrder = shuffle((ec.choices || []).map((_, i) => i));
+    quiz.judgeOrder = [];
+    quiz.choiceBank = [];
+  } else if (ec.kind === "판정") {
     const cutSet = new Set(getCardState(c.id).cut);
     const active = ec.items.map((_, i) => i).filter(i => !cutSet.has(i));
     quiz.judgeOrder = shuffle(active);
+    quiz.mcqOrder = [];
     quiz.choiceBank = [];
   } else {
     quiz.judgeOrder = [];
+    quiz.mcqOrder = [];
     quiz.choiceBank = buildChoiceBank(c);
   }
 }
@@ -1153,7 +1179,38 @@ function renderQuiz(app, dock){
   const secTitle = lec && lec.sections[c.sec] ? lec.sections[c.sec].title : "";
 
   let bodyHtml = "";
-  if (ec.kind === "판정") {
+  if (ec.kind === "객관식") {
+    const order = (quiz.mcqOrder && quiz.mcqOrder.length === (ec.choices || []).length)
+      ? quiz.mcqOrder
+      : (ec.choices || []).map((_, i) => i);
+    const sols = ec.sol || [];
+    bodyHtml = `<div class="mcq-list">` + order.map((origIdx, dispIdx) => {
+      const ch = ec.choices[origIdx] || "";
+      const isAns = origIdx === ec.ans;
+      const isPicked = quiz.mcqPick === origIdx;
+      let cls = "mcq-opt";
+      let badge = "";
+      if (quiz.revealed) {
+        cls += " rev";
+        if (isAns) {
+          cls += " is-ans";
+          badge = isPicked ? `<span class="mcq-badge ok">정답 ✓</span>` : `<span class="mcq-badge ok">정답</span>`;
+        } else if (isPicked) {
+          cls += " is-wrong";
+          badge = `<span class="mcq-badge no">내 선택 ✗</span>`;
+        } else {
+          cls += " is-dim";
+        }
+      }
+      const solTxt = (quiz.revealed && sols[origIdx])
+        ? `<div class="mcq-sol">${esc(sols[origIdx])}</div>`
+        : "";
+      return `<button type="button" class="${cls}" data-mcq="${origIdx}" ${quiz.revealed ? "disabled" : ""}>
+        <div class="mcq-opt-top"><span class="mcq-num">${NUMS[dispIdx] || (dispIdx + 1)}</span><span class="mcq-txt">${esc(ch)}${badge}</span></div>
+        ${solTxt}
+      </button>`;
+    }).join("") + `</div>`;
+  } else if (ec.kind === "판정") {
     // 앞면엔 활성 항목만(셔플), 뒷면엔 컷 방금 누른 항목도 취소선으로 보여서 즉시 되돌리기 가능
     const cutItems = ec.items.map((_, i) => i).filter(i => cutSet.has(i));
     const displayIndices = quiz.revealed
@@ -1205,7 +1262,7 @@ function renderQuiz(app, dock){
 
   let choiceHtml = "";
   const isChoiceMode = cfg.quizMode === "choice";
-  if (ec.kind !== "판정") {
+  if (ec.kind !== "판정" && ec.kind !== "객관식") {
     if (!quiz.revealed && isChoiceMode && quiz.choiceBank && quiz.choiceBank.length) {
       const picks = quiz.choicePicks || [];
       choiceHtml = `<div class="choice-bank">
@@ -1234,12 +1291,15 @@ function renderQuiz(app, dock){
     }).join("") + `</div>`;
   }
 
-  const modeSegHtml = ec.kind !== "판정"
+  const modeSegHtml = (ec.kind !== "판정" && ec.kind !== "객관식")
     ? `<div class="mode-seg" title="단축키 H로 전환">
          <button type="button" class="${!isChoiceMode ? "on" : ""}" data-qmode="blank">주관식</button>
          <button type="button" class="${isChoiceMode ? "on" : ""}" data-qmode="choice">보기</button>
        </div>`
     : "";
+
+  const displayTitle = ec.kind === "객관식" ? (ec.stem || ec.title) : ec.title;
+  const hideNote = !!(lec && lec.noNote);
 
   app.innerHTML = `
     <div class="q-head">
@@ -1254,18 +1314,18 @@ function renderQuiz(app, dock){
         <span>${esc(ec.kind)} · ${esc(secTitle)}</span>
         <span>${st.lapses ? `오답 ${st.lapses}회` : (st.reps ? `${st.reps}회차` : "신규")}</span>
       </div>
-      <div class="q-title">${esc(ec.title)}</div>
+      <div class="q-title">${esc(displayTitle)}</div>
       <div id="qBody">${bodyHtml}</div>
       ${choiceHtml}
       ${whyHtml}
       ${rxHtml}
-      ${quiz.revealed ? `<div class="q-src">${esc(ec.src)} · 팁: 이미 외운 항목은 옆의 × 버튼으로 바로 컷하세요</div>` : ""}
+      ${quiz.revealed ? `<div class="q-src">${esc(ec.src)}${ec.kind === "객관식" ? "" : " · 팁: 이미 외운 항목은 옆의 × 버튼으로 바로 컷하세요"}</div>` : ""}
     </div>
   `;
 
   if (!quiz.revealed) {
     dock.innerHTML = `<div class="dock-in">
-      <button class="btn dark full" id="btnReveal">정답 확인 (Space)</button>
+      <button class="btn dark full" id="btnReveal">${ec.kind === "객관식" ? "보기 선택 (1~5) 또는 정답 바로 보기 (Space)" : "정답 확인 (Space)"}</button>
     </div>`;
     document.getElementById("btnReveal").onclick = () => { quiz.revealed = true; render(); };
   } else {
@@ -1275,7 +1335,7 @@ function renderQuiz(app, dock){
         <button class="btn sm" id="btnEdit">✏️ 직접 편집 (E)</button>
         <button class="btn sm soft" id="btnRx">🤖 처방 (Q)</button>
         <button class="btn sm danger" id="btnSuspend">🚫 카드 컷 (S)</button>
-        <button class="btn sm" id="btnJumpNote">📖 정리본</button>
+        ${hideNote ? "" : `<button class="btn sm" id="btnJumpNote">📖 정리본</button>`}
       </div>
       <div class="dock-rates">
         <button class="rbtn again" id="rAgain">다시<small>10m · 1</small></button>
@@ -1286,16 +1346,26 @@ function renderQuiz(app, dock){
     document.getElementById("btnEdit").onclick = openEditModal;
     document.getElementById("btnRx").onclick = openRxModal;
     document.getElementById("btnSuspend").onclick = suspendCurrentCard;
-    document.getElementById("btnJumpNote").onclick = () => {
-      if (lec) view.lecId = lec.id;
-      openNote(c.sec);
-    };
+    if (!hideNote) {
+      document.getElementById("btnJumpNote").onclick = () => {
+        if (lec) view.lecId = lec.id;
+        openNote(c.sec);
+      };
+    }
     document.getElementById("rAgain").onclick = () => answerCard(1);
     document.getElementById("rHard").onclick = () => answerCard(2);
     document.getElementById("rGood").onclick = () => answerCard(3);
   }
 
   document.getElementById("qExit").onclick = () => { view.mode = quiz.backMode || "lecture"; render(); };
+  app.querySelectorAll("[data-mcq]").forEach(btn => {
+    btn.onclick = () => {
+      if (quiz.revealed) return;
+      quiz.mcqPick = Number(btn.dataset.mcq);
+      quiz.revealed = true;
+      render();
+    };
+  });
   app.querySelectorAll("[data-qmode]").forEach(btn => {
     btn.onclick = () => toggleQuizMode(btn.dataset.qmode);
   });
@@ -1389,19 +1459,29 @@ function advanceQuiz(){
 
 function renderQuizDone(app, dock){
   const lec = curLec();
-  const hasNextSec = quiz.secIdx >= 0 && quiz.secIdx + 1 < lec.sections.length;
+  const hasNextSec = quiz.secIdx >= 0 && lec && quiz.secIdx + 1 < lec.sections.length;
   const wrongCards = quiz.wrongIds.map(id => CARD_MAP[id]?.card).filter(c => c && isCardActive(c));
   app.innerHTML = `<div class="done-box">
     <h2>🎉 완료!</h2>
     <p>${esc(quiz.title)}<br>통과 ${quiz.stats.ok} · 다시 ${quiz.stats.again} · 1탭 컷 ${quiz.stats.cuts}항목</p>
     <div class="done-acts">
-      ${hasNextSec ? `<button class="btn primary full" id="doneNextSec">📖 다음 섹션 정리본 보기 →</button>` : ""}
+      ${hasNextSec ? `<button class="btn primary full" id="doneNextSec">${lec.noNote ? "⚡ 다음 세트 바로 풀기 →" : "📖 다음 섹션 정리본 보기 →"}</button>` : ""}
       ${wrongCards.length ? `<button class="btn danger full" id="doneRetryWrong">🔁 방금 틀린 ${wrongCards.length}장 한 번 더</button>` : ""}
       <button class="btn full" id="doneHome">목차로 돌아가기</button>
     </div>
   </div>`;
   dock.style.display = "none";
-  if (hasNextSec) document.getElementById("doneNextSec").onclick = () => openNote(quiz.secIdx + 1);
+  if (hasNextSec) document.getElementById("doneNextSec").onclick = () => {
+    const nsi = quiz.secIdx + 1;
+    if (lec.noNote) {
+      const nsec = lec.sections[nsi];
+      const ncards = lec.cards.filter(c => c.sec === nsi && isStudyable(c));
+      const alln = lec.cards.filter(c => c.sec === nsi && isCardActive(c));
+      startQuiz(`${nsi + 1}. ${nsec.title}`, ncards.length ? ncards : alln, nsi, !ncards.length, "lecture");
+    } else {
+      openNote(nsi);
+    }
+  };
   if (wrongCards.length) document.getElementById("doneRetryWrong").onclick = () => startQuiz("방금 틀린 카드", wrongCards, -1, true, quiz.backMode);
   document.getElementById("doneHome").onclick = () => { view.mode = quiz.backMode || "lecture"; render(); };
 }
@@ -1429,6 +1509,17 @@ function materializeCardText(text, counter, askMap, cutSet){
 
 function materializeCard(c){
   const ec = effectiveCard(c);
+  if (ec.kind === "객관식") {
+    return {
+      kind: "객관식",
+      title: ec.title || ec.stem,
+      stem: ec.stem || ec.title,
+      choices: (ec.choices || []).slice(),
+      ans: ec.ans,
+      sol: (ec.sol || []).slice(),
+      src: ec.src
+    };
+  }
   const cutSet = new Set(getCardState(c.id).cut);
   if (ec.kind === "판정") {
     return {
@@ -1516,6 +1607,27 @@ function openEditModal(){
       });
     });
     document.getElementById("edWrapBtn").onclick = () => toggleBracesOnInput(edState.lastInput);
+  } else if (mc.kind === "객관식") {
+    hint.textContent = "문두 · 선지 · 해설을 바로 수정하고, 정답 선지의 동그라미 버튼을 눌러 정답을 바꿀 수 있습니다.";
+    const optsHtml = mc.choices.map((ch, i) => `
+      <div class="ed-jrow" data-mi="${i}">
+        <div class="ed-jtop">
+          <button type="button" class="ed-ox ${i === mc.ans ? "is-ok" : ""}" data-mans="${i}">${i === mc.ans ? "정답" : NUMS[i]}</button>
+          <input type="text" class="ed-mch" value="${esc(ch).replace(/"/g,"&quot;")}" placeholder="선지" style="margin:0;flex:1">
+        </div>
+        <input type="text" class="ed-msol" value="${esc(mc.sol[i] || "").replace(/"/g,"&quot;")}" placeholder="해설 (선택)" style="margin:0;font-size:13px">
+      </div>`).join("");
+    body.innerHTML = `<input type="text" id="edMcqStem" value="${esc(mc.stem).replace(/"/g,"&quot;")}" placeholder="문제 문두">` + optsHtml;
+    body.querySelectorAll("[data-mans]").forEach(b => {
+      b.onclick = () => {
+        body.querySelectorAll("[data-mans]").forEach((x, idx) => {
+          x.className = "ed-ox";
+          x.textContent = NUMS[idx];
+        });
+        b.className = "ed-ox is-ok";
+        b.textContent = "정답";
+      };
+    });
   } else {
     hint.textContent = "○/✗ 버튼을 눌러 참·거짓을 바꾸고, 문장이나 고칠 말을 바로 수정할 수 있습니다.";
     renderJudgeEditor(body, mc.items);
@@ -1599,6 +1711,20 @@ function saveEditModal(){
     if (n === 0) { toast("빈칸({{...}})이 1개 이상 있어야 합니다"); return; }
     st.custom = { head: edState.head, rows, ask: Array.from({ length: n }, (_, i) => i) };
     st.cut = [];
+  } else if (edState.kind === "객관식") {
+    const stem = document.getElementById("edMcqStem").value.trim();
+    const choices = [], sol = [];
+    let ans = 0;
+    body.querySelectorAll(".ed-jrow").forEach((row, idx) => {
+      const ch = row.querySelector(".ed-mch").value.trim();
+      const s = row.querySelector(".ed-msol").value.trim();
+      if (row.querySelector("[data-mans]").classList.contains("is-ok")) ans = choices.length;
+      if (ch) { choices.push(ch); sol.push(s); }
+    });
+    if (!stem || choices.length < 2) { toast("문두와 선지 2개 이상이 필요합니다"); return; }
+    st.custom = { stem, choices, ans: Math.min(ans, choices.length - 1), sol };
+    st.cut = [];
+    quiz.mcqOrder = choices.map((_, i) => i);
   } else {
     const items = collectJudgeEditor(body);
     if (!items.length) { toast("문장이 1개 이상 있어야 합니다"); return; }
@@ -1728,13 +1854,22 @@ document.addEventListener("keydown", e => {
     e.preventDefault();
     if (!quiz.revealed) { quiz.revealed = true; render(); }
     else answerCard(3);
+  } else if (!quiz.revealed && effectiveCard(curQuizCard()).kind === "객관식" && ["1","2","3","4","5"].includes(e.key)) {
+    const dispIdx = Number(e.key) - 1;
+    const origIdx = quiz.mcqOrder && quiz.mcqOrder[dispIdx];
+    if (origIdx !== undefined) {
+      e.preventDefault();
+      quiz.mcqPick = origIdx;
+      quiz.revealed = true;
+      render();
+    }
   } else if (e.key === "1" && quiz.revealed) { answerCard(1); }
   else if (e.key === "2" && quiz.revealed) { answerCard(2); }
   else if (e.key === "3" && quiz.revealed) { answerCard(3); }
   else if ((e.key === "e" || e.key === "E") && quiz.revealed) { e.preventDefault(); openEditModal(); }
   else if ((e.key === "q" || e.key === "Q") && quiz.revealed) { e.preventDefault(); openRxModal(); }
   else if ((e.key === "s" || e.key === "S") && quiz.revealed) { e.preventDefault(); suspendCurrentCard(); }
-  else if ((e.key === "h" || e.key === "H") && effectiveCard(curQuizCard()).kind !== "판정") { e.preventDefault(); toggleQuizMode(); }
+  else if ((e.key === "h" || e.key === "H") && !["판정","객관식"].includes(effectiveCard(curQuizCard()).kind)) { e.preventDefault(); toggleQuizMode(); }
   else if (e.key === "Escape") { view.mode = (quiz && quiz.backMode) || "lecture"; render(); }
 });
 
