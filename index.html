@@ -37,7 +37,7 @@ input{font:inherit}
 .prof-cnt{font-size:12px;font-weight:600;color:var(--muted)}
 .lec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:10px}
 .lec-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;box-shadow:var(--shadow);transition:transform .08s,border-color .12s;display:flex;flex-direction:column;gap:6px}
-.lec-card:hover{border-color:#a5d8ff}
+@media (hover:hover) and (pointer:fine){.lec-card:hover{border-color:#a5d8ff}}
 .lec-card:active{transform:scale(.985)}
 .lec-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .lec-num{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:8px;font-size:11.5px;font-weight:800;background:#f1f3f5;color:var(--ink)}
@@ -121,7 +121,7 @@ input{font:inherit}
 .q-ans{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:800;background:var(--blue-bg);padding:1px 6px;border-radius:6px;margin:0 1px}
 .q-ans.is-cut{background:#f1f3f5;color:#868e96;text-decoration:line-through;font-weight:500}
 .cut-x{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800;color:#868e96;background:rgba(0,0,0,.06);margin-left:2px;vertical-align:middle}
-.cut-x:hover{background:#ffc9c9;color:var(--red)}
+@media (hover:hover) and (pointer:fine){.cut-x:hover{background:#ffc9c9;color:var(--red)}}
 .is-cut .cut-x{background:#d0ebff;color:var(--blue);text-decoration:none}
 
 /* Judge rows */
@@ -147,7 +147,7 @@ input{font:inherit}
 /* Past-exam MCQ */
 .mcq-list{display:flex;flex-direction:column;gap:8px}
 .mcq-opt{width:100%;text-align:left;padding:11px 13px;border-radius:11px;border:1.5px solid #e5e8ec;background:#fafbfc;transition:border-color .1s,background .1s,transform .06s;display:flex;flex-direction:column;gap:5px}
-.mcq-opt:not(.rev):hover{border-color:#74c0fc;background:#f4faff}
+@media (hover:hover) and (pointer:fine){.mcq-opt:not(.rev):hover{border-color:#74c0fc;background:#f4faff}}
 .mcq-opt:not(.rev):active{transform:scale(.99)}
 .mcq-opt-top{display:flex;align-items:flex-start;gap:8px;font-size:15.5px;line-height:1.52;color:var(--ink)}
 .mcq-num{font-weight:800;color:var(--blue);flex:0 0 auto;min-width:18px}
@@ -175,7 +175,7 @@ input{font:inherit}
 .cb-hdr{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .cb-list{display:flex;flex-wrap:wrap;gap:7px}
 .cb-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;background:#fff;border:1px solid #d8dde3;font-size:14px;font-weight:600;color:var(--ink);transition:border-color .1s,background .1s,transform .06s;text-align:left}
-.cb-chip:hover{border-color:#a5d8ff}
+@media (hover:hover) and (pointer:fine){.cb-chip:hover{border-color:#a5d8ff}}
 .cb-chip:active{transform:scale(.97)}
 .cb-chip.picked{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
 .cb-num{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--blue)}
@@ -453,6 +453,14 @@ function isTodayWrong(c){
 }
 
 // ── SRS Scheduler ─────────────────────────────────────────
+function studyDayRolloverMs(daysFromToday){
+  // Anki와 동일: 새벽 6시 하루 경계 기준으로 N일 뒤 새벽 6시에 복습 도래
+  const d = new Date();
+  if (d.getHours() < 6) d.setDate(d.getDate() - 1);
+  d.setHours(6, 0, 0, 0);
+  d.setDate(d.getDate() + Math.round(daysFromToday));
+  return d.getTime();
+}
 function maxIvlDays(){
   if (!cfg.examDate) return 30;
   const diff = Math.floor((new Date(cfg.examDate + "T09:00:00").getTime() - Date.now()) / 86400000);
@@ -460,11 +468,19 @@ function maxIvlDays(){
 }
 function nextIntervals(st){
   const cap = maxIvlDays();
-  const hardDays = st.reps === 0 ? 0.5 : Math.max(1, Math.min(cap, Math.round(st.ivl * 1.2 * 10) / 10));
-  let goodDays;
-  if (st.reps === 0) goodDays = 1;
-  else if (st.reps === 1) goodDays = Math.min(cap, 3);
-  else goodDays = Math.max(1, Math.min(cap, Math.round(st.ivl * st.ease)));
+  const ivl = st.ivl || 0;
+  // 신규(reps===0), 방금 다시(ivl===0), 직전 애매(ivl<1)는 모두 12h / 1d로 내일 재확인
+  if (st.reps === 0 || ivl < 1) {
+    return { hardDays: 0.5, goodDays: 1 };
+  }
+  if (ivl < 2) {
+    return { hardDays: 1, goodDays: Math.min(cap, 2) };
+  }
+  if (ivl < 4) {
+    return { hardDays: Math.min(cap, 2), goodDays: Math.min(cap, 4) };
+  }
+  const hardDays = Math.max(1, Math.min(cap, Math.round(ivl * 1.2)));
+  const goodDays = Math.max(Math.min(cap, ivl + 1), Math.min(cap, Math.round(ivl * st.ease)));
   return { hardDays, goodDays };
 }
 function fmtIvl(days){
@@ -486,12 +502,12 @@ function rateCard(id, rating){
     st.reps += 1;
     st.ivl = hardDays;
     st.ease = Math.max(1.6, st.ease - 0.05);
-    st.due = now + hardDays * 86400000;
+    st.due = hardDays < 1 ? (now + hardDays * 86400000) : studyDayRolloverMs(hardDays);
   } else {
     st.reps += 1;
     st.ivl = goodDays;
     st.ease = Math.min(2.8, st.ease + 0.05);
-    st.due = now + goodDays * 86400000;
+    st.due = goodDays < 1 ? (now + goodDays * 86400000) : studyDayRolloverMs(goodDays);
   }
   touchCard(id);
 }
