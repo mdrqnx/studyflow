@@ -1278,7 +1278,9 @@ function renderQuiz(app, dock){
     }
   }
 
-  const whyHtml = (quiz.revealed && ec.why)
+  const ansSol = (ec.kind === "객관식" && Array.isArray(ec.sol)) ? String(ec.sol[ec.ans] || "").trim() : "";
+  const showWhy = !!(quiz.revealed && ec.why && (!ansSol || ec.why.trim() !== ansSol));
+  const whyHtml = showWhy
     ? `<div class="why-box"><b>💡 핵심 고리</b>${esc(ec.why)}</div>`
     : "";
 
