@@ -139,6 +139,10 @@ input{font:inherit}
 .q-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;box-shadow:var(--shadow)}
 .q-kind{font-size:12px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .q-title{font-size:18px;font-weight:800;margin:6px 0 14px;line-height:1.35}
+.q-img{margin:0 0 14px;text-align:center;background:#fafbfc;border:1px solid #eef0f3;border-radius:12px;padding:8px}
+.q-img img{max-width:100%;max-height:300px;object-fit:contain;border-radius:8px;cursor:zoom-in;vertical-align:middle}
+.img-zoom-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.img-zoom-bg img{max-width:96vw;max-height:92vh;border-radius:10px;background:#fff;padding:6px;object-fit:contain}
 .q-line{margin:7px 0;font-size:16px;line-height:1.68}
 .q-blank{color:var(--blue);font-weight:800;padding:1px 5px;border-radius:5px;background:var(--blue-bg)}
 .q-ans{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:800;background:var(--blue-bg);padding:1px 6px;border-radius:6px;margin:0 1px}
@@ -196,13 +200,20 @@ input{font:inherit}
 .mode-seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .choice-bank{margin-top:14px;padding:11px 12px;border-radius:12px;background:#f8f9fa;border:1px solid #e5e8ec}
 .cb-hdr{font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-.cb-list{display:flex;flex-wrap:wrap;gap:7px}
-.cb-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:10px;background:#fff;border:1px solid #d8dde3;font-size:14px;font-weight:600;color:var(--ink);transition:border-color .1s,background .1s,transform .06s;text-align:left}
+.cb-groups{display:flex;flex-direction:column;gap:9px}
+.cb-group{display:flex;align-items:flex-start;gap:8px;padding-top:8px;border-top:1px dashed #e5e8ec}
+.cb-group:first-child{padding-top:0;border-top:0}
+.cb-gnum{flex:0 0 auto;min-width:22px;padding-top:5px;font-size:14px;font-weight:800;color:var(--blue);text-align:center}
+.cb-list{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.cb-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid #d8dde3;font-size:13.5px;font-weight:600;color:var(--ink);transition:border-color .1s,background .1s,transform .06s;text-align:left;line-height:1.35}
 @media (hover:hover) and (pointer:fine){.cb-chip:hover{border-color:#a5d8ff}}
 .cb-chip:active{transform:scale(.97)}
 .cb-chip.picked{background:var(--blue-bg);border-color:var(--blue);color:var(--blue)}
 .cb-num{display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--blue)}
-.cb-mypicks{margin-top:10px;padding:7px 10px;border-radius:8px;background:#f4faff;border:1px solid #d0ebff;font-size:12.5px;color:var(--blue);font-weight:600}
+.cb-mypicks{margin-top:10px;padding:8px 11px;border-radius:9px;background:#f4faff;border:1px solid #d0ebff;font-size:12.5px;color:var(--ink);font-weight:600;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.cb-res{display:inline-flex;align-items:center;gap:4px}
+.cb-res.ok{color:var(--green)}
+.cb-res.no{color:var(--red)}
 
 /* Rx boxes */
 .rx-list{margin-top:14px;display:flex;flex-direction:column;gap:7px}
@@ -335,7 +346,7 @@ input{font:inherit}
 </div>
 
 <script>
-const DATA = {"gistId": "3747dd914f3c06f643c207422df7991e", "builtAt": "", "lectures": []};
+const DATA = {"gistId": "3747dd914f3c06f643c207422df7991e", "builtAt": "", "lectures": [], "images": {}};
 const NUMS = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
 const LETTERS = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊ";
 const CLOZE_RE = /\{\{(.+?)\}\}/g;
@@ -353,6 +364,7 @@ if (!DATA.lectures || !DATA.lectures.length) {
     const cached = JSON.parse(localStorage.getItem(LS_DATA) || "null");
     if (cached && Array.isArray(cached.lectures) && cached.lectures.length) {
       DATA.lectures = cached.lectures;
+      DATA.images = cached.images || DATA.images || {};
       DATA.builtAt = cached.builtAt || "";
       cachedDataRawUrl = cached.rawUrl || "";
     }
@@ -682,12 +694,13 @@ async function pullSync(silent){
           if (parsed && Array.isArray(parsed.lectures) && parsed.lectures.length) {
             if (!DATA.builtAt || (parsed.builtAt && parsed.builtAt !== DATA.builtAt) || !DATA.lectures.length) {
               DATA.lectures = parsed.lectures;
+              DATA.images = parsed.images || {};
               DATA.builtAt = parsed.builtAt || "";
               rebuildCardMap();
               dataUpdated = true;
             }
             cachedDataRawUrl = df.raw_url || "";
-            try { localStorage.setItem(LS_DATA, JSON.stringify({ builtAt: DATA.builtAt, rawUrl: cachedDataRawUrl, lectures: DATA.lectures })); } catch {}
+            try { localStorage.setItem(LS_DATA, JSON.stringify({ builtAt: DATA.builtAt, rawUrl: cachedDataRawUrl, lectures: DATA.lectures, images: DATA.images || {} })); } catch {}
           }
         }
       }
@@ -1168,7 +1181,7 @@ function renderNote(app, dock){
 function startQuiz(title, cards, secIdx, doShuffle, backMode){
   if (!cards.length) { toast("풀 카드가 없습니다"); return; }
   const q = doShuffle ? shuffle(cards.map(c => c.id)) : cards.map(c => c.id);
-  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceBank: [], choicePicks: [], stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
+  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
   prepareCardOrder();
   view.mode = "quiz";
   window.scrollTo(0, 0);
@@ -1213,56 +1226,97 @@ function extractCardAnswers(c, onlyActive){
   });
   return out;
 }
-function buildChoiceBank(c){
+function extractActiveBlanks(c){
   const ec = effectiveCard(c);
   if (ec.kind === "판정" || ec.kind === "객관식") return [];
-  const rawAns = extractCardAnswers(c, true);
-  const uniqAns = [];
-  const seen = new Set();
-  rawAns.forEach(a => {
-    const k = normAnsKey(a);
-    if (k && !seen.has(k)) { seen.add(k); uniqAns.push(a); }
+  const cutSet = new Set(peekCardState(c.id).cut || []);
+  const askMap = {};
+  (ec.ask || []).forEach((bIdx, slot) => { askMap[bIdx] = slot; });
+  const texts = ec.kind === "표" ? ec.rows.flat() : (ec.lines || []);
+  const out = [];
+  let idx = 0, vis = 0;
+  texts.forEach(txt => {
+    CLOZE_RE.lastIndex = 0;
+    let m;
+    while ((m = CLOZE_RE.exec(txt)) !== null) {
+      const i = idx++;
+      const ans = m[1].trim();
+      if (!(i in askMap)) continue;
+      const slot = askMap[i];
+      if (cutSet.has(slot)) continue;
+      const visIdx = vis++;
+      if (!ans) continue;
+      out.push({ slot, visIdx, answer: ans });
+    }
   });
-  if (!uniqAns.length) return [];
+  return out;
+}
+function buildChoiceGroups(c){
+  const ec = effectiveCard(c);
+  if (ec.kind === "판정" || ec.kind === "객관식") return [];
+  const blanks = extractActiveBlanks(c);
+  if (!blanks.length) return [];
 
-  const targetTotal = uniqAns.length <= 2 ? 5 : Math.min(8, uniqAns.length + 3);
-  const needDist = Math.max(2, targetTotal - uniqAns.length);
-
-  const entry = CARD_MAP[c.id];
-  const lec = entry ? entry.lec : curLec();
-  const ansScripts = new Set(uniqAns.map(ansScript));
-  const avgLen = uniqAns.reduce((s, a) => s + a.length, 0) / uniqAns.length;
-
-  const candMap = new Map();
-  const addFromCard = (oc, baseScore) => {
-    if (!oc || oc.id === c.id || oc.kind === "판정") return;
-    extractCardAnswers(oc, false).forEach(a => {
-      const k = normAnsKey(a);
-      if (!k || seen.has(k)) return;
-      const prev = candMap.get(k);
-      if (!prev || baseScore > prev.base) candMap.set(k, { text: a, base: baseScore });
-    });
+  const blankOpts = Array.isArray(ec.blankOpts) ? ec.blankOpts : null;
+  let fallbackPool = null;
+  const getFallbackPool = () => {
+    if (fallbackPool) return fallbackPool;
+    const entry = CARD_MAP[c.id];
+    const lec = entry ? entry.lec : curLec();
+    const candMap = new Map();
+    const addFromCard = (oc, baseScore) => {
+      if (!oc || oc.id === c.id || oc.kind === "판정") return;
+      extractCardAnswers(oc, false).forEach(a => {
+        const k = normAnsKey(a);
+        if (!k) return;
+        const prev = candMap.get(k);
+        if (!prev || baseScore > prev.base) candMap.set(k, { text: a, base: baseScore });
+      });
+    };
+    if (lec) lec.cards.forEach(oc => addFromCard(oc, oc.sec === c.sec ? 4 : 2));
+    if (candMap.size < 16) {
+      (DATA.lectures || []).forEach(ol => {
+        if (lec && ol.id === lec.id) return;
+        ol.cards.forEach(oc => addFromCard(oc, lec && ol.subject === lec.subject ? 1 : 0));
+      });
+    }
+    fallbackPool = Array.from(candMap.values());
+    return fallbackPool;
   };
-  if (lec) {
-    lec.cards.forEach(oc => addFromCard(oc, oc.sec === c.sec ? 4 : 2));
-  }
-  if (candMap.size < needDist * 2) {
-    (DATA.lectures || []).forEach(ol => {
-      if (lec && ol.id === lec.id) return;
-      ol.cards.forEach(oc => addFromCard(oc, lec && ol.subject === lec.subject ? 1 : 0));
-    });
-  }
 
-  const scored = Array.from(candMap.values()).map(item => {
-    const sc = item.base
-      + (ansScripts.has(ansScript(item.text)) ? 3 : 0)
-      + Math.max(0, 2 - Math.abs(item.text.length - avgLen) / 8)
-      + Math.random() * 2.4;
-    return { text: item.text, sc };
+  return blanks.map(b => {
+    const ansKey = normAnsKey(b.answer);
+    const seen = new Set([ansKey]);
+    const custom = (blankOpts && Array.isArray(blankOpts[b.slot])) ? blankOpts[b.slot] : [];
+    const dists = [];
+    custom.forEach(d => {
+      const t = String(d || "").trim();
+      const k = normAnsKey(t);
+      if (t && k && !seen.has(k)) { seen.add(k); dists.push(t); }
+    });
+    if (dists.length < 3) {
+      const need = 3 - dists.length;
+      const scScript = ansScript(b.answer);
+      const ansLen = b.answer.length;
+      const scored = getFallbackPool()
+        .filter(item => !seen.has(normAnsKey(item.text)))
+        .map(item => ({
+          text: item.text,
+          sc: item.base
+            + (ansScript(item.text) === scScript ? 3 : 0)
+            + Math.max(0, 2 - Math.abs(item.text.length - ansLen) / 8)
+            + Math.random() * 2.4
+        }));
+      scored.sort((a, b2) => b2.sc - a.sc);
+      scored.slice(0, need).forEach(x => dists.push(x.text));
+    }
+    return {
+      slot: b.slot,
+      visIdx: b.visIdx,
+      answer: b.answer,
+      options: shuffle([b.answer].concat(dists.slice(0, 4)))
+    };
   });
-  scored.sort((a, b) => b.sc - a.sc);
-  const distractors = scored.slice(0, needDist).map(x => x.text);
-  return shuffle(uniqAns.concat(distractors));
 }
 
 function toggleQuizMode(mode){
@@ -1275,23 +1329,23 @@ function prepareCardOrder(){
   const c = curQuizCard();
   if (!c) return;
   quiz.judgePicks = {};
-  quiz.choicePicks = [];
+  quiz.choicePicks = {};
   quiz.mcqPick = -1;
   const ec = effectiveCard(c);
   if (ec.kind === "객관식") {
     quiz.mcqOrder = shuffle((ec.choices || []).map((_, i) => i));
     quiz.judgeOrder = [];
-    quiz.choiceBank = [];
+    quiz.choiceGroups = [];
   } else if (ec.kind === "판정") {
     const cutSet = new Set(getCardState(c.id).cut);
     const active = ec.items.map((_, i) => i).filter(i => !cutSet.has(i));
     quiz.judgeOrder = shuffle(active);
     quiz.mcqOrder = [];
-    quiz.choiceBank = [];
+    quiz.choiceGroups = [];
   } else {
     quiz.judgeOrder = [];
     quiz.mcqOrder = [];
-    quiz.choiceBank = buildChoiceBank(c);
+    quiz.choiceGroups = buildChoiceGroups(c);
   }
 }
 
@@ -1391,18 +1445,33 @@ function renderQuiz(app, dock){
   let choiceHtml = "";
   const isChoiceMode = cfg.quizMode === "choice";
   if (ec.kind !== "판정" && ec.kind !== "객관식") {
-    if (!quiz.revealed && isChoiceMode && quiz.choiceBank && quiz.choiceBank.length) {
-      const picks = quiz.choicePicks || [];
+    const groups = quiz.choiceGroups || [];
+    const picks = quiz.choicePicks || {};
+    if (!quiz.revealed && isChoiceMode && groups.length) {
+      const optLens = [...new Set(groups.map(g => g.options.length))];
+      const optSpan = optLens.length === 1 ? `각 ${optLens[0]}지선다` : `각 ${Math.min(...optLens)}~${Math.max(...optLens)}지선다`;
       choiceHtml = `<div class="choice-bank">
-        <div class="cb-hdr"><span>🎯 보기 (눈으로 고르거나 순서대로 탭)</span><span>${quiz.choiceBank.length}지선다</span></div>
-        <div class="cb-list">` + quiz.choiceBank.map((opt, oi) => {
-          const pIdx = picks.indexOf(oi);
-          const badge = pIdx >= 0 ? `<span class="cb-num">${NUMS[pIdx] || (pIdx + 1)}</span>` : "";
-          return `<button type="button" class="cb-chip ${pIdx >= 0 ? "picked" : ""}" data-copt="${oi}">${badge}${esc(opt)}</button>`;
+        <div class="cb-hdr"><span>🎯 빈칸별 보기 (눈으로 고르거나 탭)</span><span>${optSpan}</span></div>
+        <div class="cb-groups">` + groups.map(g => {
+          const pickedOi = picks[g.slot];
+          const numLbl = NUMS[g.visIdx] || String(g.visIdx + 1);
+          return `<div class="cb-group">
+            <span class="cb-gnum">${numLbl}</span>
+            <div class="cb-list">` + g.options.map((opt, oi) => {
+              const isPicked = pickedOi === oi;
+              return `<button type="button" class="cb-chip ${isPicked ? "picked" : ""}" data-cslot="${g.slot}" data-copt="${oi}">${esc(opt)}</button>`;
+            }).join("") + `</div></div>`;
         }).join("") + `</div></div>`;
-    } else if (quiz.revealed && quiz.choicePicks && quiz.choicePicks.length) {
-      const summary = quiz.choicePicks.map((oi, i) => `${NUMS[i] || (i + 1)} ${esc(quiz.choiceBank[oi] || "")}`).join(" · ");
-      choiceHtml = `<div class="cb-mypicks">내 선택: ${summary}</div>`;
+    } else if (quiz.revealed && groups.length) {
+      const pickedRows = groups.filter(g => picks[g.slot] !== undefined).map(g => {
+        const pickedTxt = g.options[picks[g.slot]] || "";
+        const isOk = normAnsKey(pickedTxt) === normAnsKey(g.answer);
+        const numLbl = NUMS[g.visIdx] || String(g.visIdx + 1);
+        return `<span class="cb-res ${isOk ? "ok" : "no"}">${numLbl} ${esc(pickedTxt)} ${isOk ? "✓" : "✗"}</span>`;
+      });
+      if (pickedRows.length) {
+        choiceHtml = `<div class="cb-mypicks"><span>내 선택:</span>${pickedRows.join("")}</div>`;
+      }
     }
   }
 
@@ -1430,6 +1499,8 @@ function renderQuiz(app, dock){
 
   const displayTitle = ec.kind === "객관식" ? (ec.stem || ec.title) : ec.title;
   const hideNote = !!(lec && lec.noNote);
+  const imgSrc = ec.img ? ((DATA.images && DATA.images[ec.img]) || ec.img) : "";
+  const imgHtml = imgSrc ? `<div class="q-img"><img src="${imgSrc}" alt="참고 그림" id="qCardImg"></div>` : "";
 
   app.innerHTML = `
     <div class="q-head">
@@ -1445,6 +1516,7 @@ function renderQuiz(app, dock){
         <span>${st.lapses ? `오답 ${st.lapses}회` : (st.reps ? `${st.reps}회차` : "신규")}</span>
       </div>
       <div class="q-title">${esc(displayTitle)}</div>
+      ${imgHtml}
       <div id="qBody">${bodyHtml}</div>
       ${choiceHtml}
       ${whyHtml}
@@ -1452,6 +1524,16 @@ function renderQuiz(app, dock){
       ${quiz.revealed ? `<div class="q-src">${esc(ec.src)}${ec.kind === "객관식" ? "" : " · 팁: 이미 외운 항목은 옆의 × 버튼으로 바로 컷하세요"}</div>` : ""}
     </div>
   `;
+  const qCardImg = document.getElementById("qCardImg");
+  if (qCardImg) {
+    qCardImg.onclick = () => {
+      const ov = document.createElement("div");
+      ov.className = "img-zoom-bg";
+      ov.innerHTML = `<img src="${imgSrc}" alt="확대 그림">`;
+      ov.onclick = () => ov.remove();
+      document.body.appendChild(ov);
+    };
+  }
 
   if (!quiz.revealed) {
     dock.innerHTML = `<div class="dock-in">
@@ -1501,10 +1583,10 @@ function renderQuiz(app, dock){
   });
   app.querySelectorAll("[data-copt]").forEach(btn => {
     btn.onclick = () => {
+      const slot = Number(btn.dataset.cslot);
       const oi = Number(btn.dataset.copt);
-      const pos = quiz.choicePicks.indexOf(oi);
-      if (pos >= 0) quiz.choicePicks.splice(pos, 1);
-      else quiz.choicePicks.push(oi);
+      if (quiz.choicePicks[slot] === oi) delete quiz.choicePicks[slot];
+      else quiz.choicePicks[slot] = oi;
       render();
     };
   });
@@ -1863,8 +1945,8 @@ function saveEditModal(){
     quiz.judgeOrder = items.map((_, i) => i);
   }
   touchCard(c.id);
-  quiz.choiceBank = buildChoiceBank(c);
-  quiz.choicePicks = [];
+  quiz.choiceGroups = buildChoiceGroups(c);
+  quiz.choicePicks = {};
   closeEditModal();
   toast("✓ 카드 편집 반영 완료");
   render();
