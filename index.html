@@ -190,8 +190,15 @@ b,strong{font-weight:600}
 .mcq-opt.is-wrong{border-color:#ff8787;background:var(--red-bg)}
 .mcq-opt.is-wrong .mcq-num,.mcq-opt.is-wrong .mcq-txt{color:var(--red);font-weight:600}
 .mcq-opt.is-dim{opacity:.78}
-.mcq-sol{margin-left:26px;font-size:13.5px;line-height:1.52;color:#495057;padding-top:4px;border-top:1px dashed rgba(0,0,0,.09)}
-.mcq-opt.is-ans .mcq-sol{color:#1b5e20;font-weight:500}
+.mcq-sol-box{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f8f9fa;border:1px solid #e5e8ec;display:flex;flex-direction:column;gap:8px}
+.mcq-sol-hdr{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:-.1px}
+.mcq-sol-row{display:flex;align-items:flex-start;gap:7px;font-size:13.5px;line-height:1.55;color:#495057;padding-top:7px;border-top:1px dashed #e5e8ec}
+.mcq-sol-row:first-of-type{padding-top:0;border-top:0}
+.mcq-sol-num{font-weight:700;color:var(--muted);flex:0 0 auto;min-width:18px}
+.mcq-sol-row.is-ans{color:#1b5e20;font-weight:500}
+.mcq-sol-row.is-ans .mcq-sol-num{color:#2b8a3e}
+.mcq-sol-row.is-wrong{color:var(--red)}
+.mcq-sol-row.is-wrong .mcq-sol-num{color:var(--red)}
 .mcq-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:600;vertical-align:middle}
 .mcq-badge.ok{background:#d3f9d8;color:#2b8a3e}
 .mcq-badge.no{background:#ffe3e3;color:#c92a2a}
@@ -1391,14 +1398,23 @@ function renderQuiz(app, dock){
           cls += " is-dim";
         }
       }
-      const solTxt = (quiz.revealed && sols[origIdx])
-        ? `<div class="mcq-sol">${esc(sols[origIdx])}</div>`
-        : "";
       return `<button type="button" class="${cls}" data-mcq="${origIdx}" ${quiz.revealed ? "disabled" : ""}>
         <div class="mcq-opt-top"><span class="mcq-num">${NUMS[dispIdx] || (dispIdx + 1)}</span><span class="mcq-txt">${esc(ch)}${badge}</span></div>
-        ${solTxt}
       </button>`;
     }).join("") + `</div>`;
+    if (quiz.revealed) {
+      const solRows = order.map((origIdx, dispIdx) => {
+        const s = String(sols[origIdx] || "").trim();
+        if (!s) return "";
+        const isAns = origIdx === ec.ans;
+        const isWrong = !isAns && quiz.mcqPick === origIdx;
+        const rCls = isAns ? "is-ans" : (isWrong ? "is-wrong" : "");
+        return `<div class="mcq-sol-row ${rCls}"><span class="mcq-sol-num">${NUMS[dispIdx] || (dispIdx + 1)}</span><span>${esc(s)}</span></div>`;
+      }).filter(Boolean);
+      if (solRows.length) {
+        bodyHtml += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${solRows.join("")}</div>`;
+      }
+    }
   } else if (ec.kind === "판정") {
     // 앞면엔 활성 항목만(셔플), 뒷면엔 컷 방금 누른 항목도 취소선으로 보여서 즉시 되돌리기 가능
     const cutItems = ec.items.map((_, i) => i).filter(i => cutSet.has(i));
@@ -1407,6 +1423,7 @@ function renderQuiz(app, dock){
       : quiz.judgeOrder.filter(i => !cutSet.has(i));
     let visIdx = 0;
     const picks = quiz.judgePicks || {};
+    const judgeFixRows = [];
     bodyHtml = displayIndices.map(origIdx => {
       const it = ec.items[origIdx];
       const isCut = cutSet.has(origIdx);
@@ -1438,14 +1455,20 @@ function renderQuiz(app, dock){
              <button type="button" class="jp-btn ${btnCls("O")}" data-pick="${origIdx}" data-val="O" title="○ 체크">○</button>
              <button type="button" class="jp-btn ${btnCls("X")}" data-pick="${origIdx}" data-val="X" title="✗ 체크">✗</button>
            </span>`;
+      if (quiz.revealed && !isCut && it.fix) {
+        const isWrongPick = pk && pk !== ans;
+        judgeFixRows.push(`<div class="mcq-sol-row ${isWrongPick ? "is-wrong" : ""}"><span class="mcq-sol-num">${lbl}.</span><span>${esc(it.fix)}</span></div>`);
+      }
       return `<div class="j-row ${rowCls}" ${!quiz.revealed ? `data-jrow="${origIdx}"` : ""}>
         <div class="j-top">
           <div class="j-stmt"><span class="j-lbl">${lbl}.</span> ${esc(it.stmt)}</div>
           ${rightCtrl}
         </div>
-        ${quiz.revealed && it.fix ? `<div class="j-verdict">${esc(it.fix)}</div>` : ""}
       </div>`;
     }).join("");
+    if (judgeFixRows.length) {
+      bodyHtml += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${judgeFixRows.join("")}</div>`;
+    }
   } else if (ec.kind === "표") {
     const askMap = {};
     ec.ask.forEach((bIdx, slot) => { askMap[bIdx] = slot; });
