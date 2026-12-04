@@ -389,6 +389,10 @@ let quiz = null;
 let syncTimer = null;
 let syncInFlight = false;
 let syncPending = false;
+let lastPushAt = 0;
+let pushBlockedUntil = 0;
+const SYNC_DEBOUNCE_MS = 10000;
+const MIN_PUSH_INTERVAL_MS = 45000;
 let pendingRxCount = 0;
 let rxPollTimer = null;
 
@@ -429,7 +433,10 @@ function loadState(){
     return compactStateObj(s);
   } catch { return { cards: {}, readSecs: {} }; }
 }
-function saveLocal(){ localStorage.setItem(LS_STATE, JSON.stringify(compactStateObj(state))); }
+function saveLocal(){
+  try { localStorage.setItem(LS_STATE, JSON.stringify(compactStateObj(state))); }
+  catch (e) { console.warn("saveLocal failed:", e); }
+}
 
 function todayKey(){
   const d = new Date();
@@ -591,10 +598,11 @@ function rateCard(id, rating){
 }
 
 // ── Private Gist Sync ─────────────────────────────────────
-function setSyncBadge(cls, txt){
+function setSyncBadge(cls, txt, tip){
   const el = document.getElementById("syncBadge");
   el.className = "chip " + cls;
   el.textContent = txt;
+  el.title = tip || "클릭해서 동기화";
 }
 function ghFetch(method, body){
   return fetch("https://api.github.com/gists/" + DATA.gistId, {
@@ -606,7 +614,21 @@ function ghFetch(method, body){
       "Content-Type": "application/json"
     },
     body: body ? JSON.stringify(body) : undefined
-  }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  }).then(async r => {
+    if (!r.ok) {
+      const err = new Error("HTTP " + r.status);
+      err.status = r.status;
+      err.retryAfter = Number(r.headers.get("Retry-After") || 0);
+      err.rateReset = Number(r.headers.get("X-RateLimit-Reset") || 0);
+      err.rateRemaining = r.headers.get("X-RateLimit-Remaining");
+      try {
+        const j = await r.json();
+        if (j && j.message) err.message = `HTTP ${r.status}: ${j.message}`;
+      } catch {}
+      throw err;
+    }
+    return r.json();
+  });
 }
 
 function mergeRemoteState(remote){
@@ -741,20 +763,31 @@ async function pullSync(silent){
     if (leftReqs === 0 && rxPollTimer) { clearInterval(rxPollTimer); rxPollTimer = null; }
     saveLocal();
     if (localNewer) {
-      if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-      await pushSync(true);
+      if (!silent) {
+        if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+        await pushSync(true, true);
+      } else if (Date.now() < pushBlockedUntil || Date.now() - lastPushAt < MIN_PUSH_INTERVAL_MS) {
+        scheduleSync();
+      } else {
+        if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+        await pushSync(true, false);
+      }
     } else {
       setSyncBadge("ok", leftReqs > 0 ? `☁ 처방 ${leftReqs}건 중…` : "☁ 동기화됨");
     }
     if (!silent || rxApplied > 0 || dataUpdated || (stateChanged && view.mode !== "quiz")) render();
     if (!silent) toast(stateChanged ? "☁ 다른 기기 진도를 반영했습니다" : (localNewer ? "☁ 로컬 진도를 업로드했습니다" : "☁ 최신 상태입니다"));
   } catch (e) {
-    setSyncBadge("err", "☁ 오프라인");
+    setSyncBadge("err", "☁ 오프라인", "동기화 오류: " + (e && e.message ? e.message : e));
   }
 }
 
-async function pushSync(alreadyMerged){
+async function pushSync(alreadyMerged, force){
   if (!cfg.token) return;
+  if (!force && Date.now() < pushBlockedUntil) {
+    scheduleSync();
+    return;
+  }
   if (syncInFlight) { syncPending = true; return; }
   syncInFlight = true;
   syncPending = false;
@@ -776,10 +809,23 @@ async function pushSync(alreadyMerged){
     }
     const payload = compactStateObj(state);
     await ghFetch("PATCH", { files: { "web_state.json": { content: JSON.stringify(payload) } } });
+    lastPushAt = Date.now();
+    pushBlockedUntil = 0;
     saveLocal();
     setSyncBadge("ok", pendingRxCount > 0 ? `☁ 처방 ${pendingRxCount}건 중…` : "☁ 동기화됨");
   } catch (e) {
-    setSyncBadge("err", "☁ 저장 실패");
+    const isLimit = e && (e.status === 403 || e.status === 429);
+    if (isLimit) {
+      let waitMs = 120000;
+      if (e.retryAfter > 0) waitMs = e.retryAfter * 1000;
+      else if (e.rateReset > 0) waitMs = Math.max(60000, Math.min(3600000, e.rateReset * 1000 - Date.now() + 2000));
+      pushBlockedUntil = Date.now() + waitMs;
+      const mins = Math.max(1, Math.ceil(waitMs / 60000));
+      setSyncBadge("err", `☁ 한도 대기 (${mins}분)`, `GitHub 저장 한도 초과(${e.message}) — 로컬에는 안전하게 저장됨 · 약 ${mins}분 뒤 자동 재시도`);
+      syncPending = true;
+    } else {
+      setSyncBadge("err", "☁ 저장 실패", "저장 실패: " + (e && e.message ? e.message : e) + " (클릭해서 재시도)");
+    }
   } finally {
     syncInFlight = false;
     if (syncPending) {
@@ -791,19 +837,30 @@ async function pushSync(alreadyMerged){
 
 function scheduleSync(){
   if (!cfg.token) return;
-  setSyncBadge("busy", "☁ 저장 대기");
+  const now = Date.now();
+  const delay = Math.max(
+    SYNC_DEBOUNCE_MS,
+    lastPushAt ? (lastPushAt + MIN_PUSH_INTERVAL_MS - now) : 0,
+    pushBlockedUntil ? (pushBlockedUntil - now) : 0
+  );
+  if (pushBlockedUntil > now) {
+    const mins = Math.max(1, Math.ceil((pushBlockedUntil - now) / 60000));
+    setSyncBadge("err", `☁ 한도 대기 (${mins}분)`, `GitHub 저장 한도 대기 중 — 로컬 저장 완료 · 약 ${mins}분 뒤 자동 동기화`);
+  } else {
+    setSyncBadge("busy", "☁ 저장 대기", `로컬 저장 완료 · ${Math.ceil(delay / 1000)}초 뒤 클라우드 동기화`);
+  }
   if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncTimer = null; pushSync(); }, 1800);
+  syncTimer = setTimeout(() => { syncTimer = null; pushSync(false, false); }, delay);
 }
 window.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; pushSync(); }
+    if (syncTimer && Date.now() >= pushBlockedUntil) { clearTimeout(syncTimer); syncTimer = null; pushSync(false, true); }
   } else if (cfg.token) {
     pullSync(true);
   }
 });
 window.addEventListener("pagehide", () => {
-  if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; pushSync(); }
+  if (syncTimer && Date.now() >= pushBlockedUntil) { clearTimeout(syncTimer); syncTimer = null; pushSync(false, true); }
 });
 window.addEventListener("focus", () => { if (cfg.token) pullSync(true); });
 
