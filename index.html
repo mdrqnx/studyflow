@@ -284,6 +284,27 @@ b,strong{font-weight:600}
 .done-box p{color:var(--muted);margin:0 0 18px;font-size:14px}
 .done-acts{display:flex;flex-direction:column;gap:9px;max-width:320px;margin:0 auto}
 
+/* Card browser */
+.br-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.br-bar .subj-tab{font-size:12.5px;padding:5px 11px}
+.br-bar .lec-select{max-width:none}
+.br-count{font-size:12px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+.br-sec{font-size:13px;font-weight:600;color:var(--muted);margin:16px 2px 8px}
+.br-sec:first-child{margin-top:4px}
+.br-card{margin-bottom:10px;padding:14px 16px}
+.br-card .q-title{font-size:15.5px;margin:4px 0 10px}
+.br-card .q-line,.br-card .j-stmt{font-size:14.5px}
+.br-card .cut-x,.br-card .j-cut{display:none}
+.br-card.hidden-ans{cursor:pointer}
+.br-card.is-susp{opacity:.55}
+.br-st{font-size:11px;font-weight:600;padding:2px 7px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.br-st.fresh{background:var(--blue-bg);color:var(--blue)}
+.br-st.due{background:#fff4e6;color:#d9480f}
+.br-st.safe{background:var(--green-bg);color:var(--green)}
+.br-st.wrong{background:var(--red-bg);color:var(--red)}
+.br-st.susp{background:#f1f3f5;color:#868e96}
+.br-tap{font-size:12px;color:var(--muted);margin-top:8px}
+
 @media (max-width:560px){
   .wrap{padding:10px 10px 120px}
   .q-card{padding:14px}
@@ -942,6 +963,7 @@ function render(){
   else if (view.mode === "lecture") { dock.style.display = "none"; renderLecture(app); }
   else if (view.mode === "note") { dock.style.display = "block"; renderNote(app, dock); }
   else if (view.mode === "quiz") { dock.style.display = "block"; renderQuiz(app, dock); }
+  else if (view.mode === "browse") { dock.style.display = "none"; renderBrowse(app); }
 }
 
 function profOf(lec){
@@ -1134,7 +1156,8 @@ function renderLecture(app){
     <button class="qbtn due" id="goDue"><div class="qt">🔥 지금 복습</div><div class="qn">${dueCards.length}장</div></button>
     <button class="qbtn wrong" id="goWrong"><div class="qt">🌙 오늘 틀린 것</div><div class="qn">${wrongCards.length}장</div></button>
     <button class="qbtn all" id="goAll"><div class="qt">🔀 전체 섞기</div><div class="qn">${activeCards.length}장</div></button>
-  </div>`;
+  </div>
+  <button class="btn full" id="goBrowse" style="margin:-6px 0 4px">📚 카드 둘러보기 · 답 보며 쭉 훑기 (${lec.cards.length}장)</button>`;
 
   html += `<div style="font-size:12px;font-weight:500;color:var(--muted);margin:14px 2px 8px">${lec.noNote ? "기출 · 수업 강조 세트 (정리본 없이 바로 문제 풀이)" : "섹션별 마이크로 루프 (정리본 가볍게 훑기 → 바로 퀴즈)"}</div>`;
 
@@ -1179,6 +1202,7 @@ function renderLecture(app){
   document.getElementById("goDue").onclick = () => startQuiz(`${lec.unit} 복습`, dueCards, -1, true, "lecture");
   document.getElementById("goWrong").onclick = () => startQuiz(`${lec.unit} 오늘 틀린 것`, wrongCards, -1, true, "lecture");
   document.getElementById("goAll").onclick = () => startQuiz(`${lec.unit} 전체 섞기`, activeCards, -1, true, "lecture");
+  document.getElementById("goBrowse").onclick = () => openBrowse(lec.id);
   app.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openNote(Number(b.dataset.note)));
   app.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => {
     const si = Number(b.dataset.quiz);
@@ -1247,6 +1271,166 @@ function renderNote(app, dock){
     const target = sc.length ? sc : scAll;
     startQuiz(`${sec.idx + 1}. ${sec.title}`, target, sec.idx, !sc.length, "lecture");
   };
+}
+
+// ── Card Browser (답 보며 쭉 훑기 · 진도 기록 없음) ─────────
+let browseOpen = new Set();
+function openBrowse(lecId){
+  view = Object.assign({}, view, { mode: "browse", lecId, brFilter: "all", brSec: -1 });
+  browseOpen = new Set();
+  window.scrollTo(0, 0);
+  render();
+}
+
+function browseStateBadge(c){
+  const st = peekCardState(c.id);
+  if (st.suspended || !isCardActive(c)) return `<span class="br-st susp">정지</span>`;
+  if (st.reps === 0) return `<span class="br-st fresh">신규</span>`;
+  const wrong = st.wrongDay === todayKey() ? `<span class="br-st wrong">오늘 틀림</span> ` : "";
+  if (isStudyable(c)) return wrong + `<span class="br-st due">복습</span>`;
+  const d = new Date(st.due);
+  return wrong + `<span class="br-st safe">통과 · 다음 ${d.getMonth() + 1}/${d.getDate()}</span>`;
+}
+
+function renderCardStatic(c, revealed){
+  const ec = effectiveCard(c);
+  const st = peekCardState(c.id);
+  const cutSet = new Set(st.cut || []);
+  let body = "";
+  if (ec.kind === "객관식") {
+    const sols = ec.sol || [];
+    body = `<div class="mcq-list">` + (ec.choices || []).map((ch, i) => {
+      const cls = revealed ? (i === ec.ans ? "mcq-opt rev is-ans" : "mcq-opt rev is-dim") : "mcq-opt";
+      const badge = revealed && i === ec.ans ? `<span class="mcq-badge ok">정답</span>` : "";
+      return `<div class="${cls}"><div class="mcq-opt-top"><span class="mcq-num">${NUMS[i] || (i + 1)}</span><span class="mcq-txt">${esc(ch)}${badge}</span></div></div>`;
+    }).join("") + `</div>`;
+    if (revealed) {
+      const rows = (ec.choices || []).map((_, i) => {
+        const s = String(sols[i] || "").trim();
+        return s ? `<div class="mcq-sol-row ${i === ec.ans ? "is-ans" : ""}"><span class="mcq-sol-num">${NUMS[i] || (i + 1)}</span><span>${esc(s)}</span></div>` : "";
+      }).filter(Boolean);
+      if (rows.length) body += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${rows.join("")}</div>`;
+    }
+  } else if (ec.kind === "판정") {
+    const fixRows = [];
+    body = ec.items.map((it, i) => {
+      const lbl = LETTERS[i] || String(i + 1);
+      const isCut = cutSet.has(i);
+      const mark = revealed ? `<span class="j-picks"><span class="jp-btn rev-neutral">${it.fix ? "✗" : "○"}</span></span>` : "";
+      if (revealed && !isCut && it.fix) fixRows.push(`<div class="mcq-sol-row"><span class="mcq-sol-num">${lbl}.</span><span>${esc(it.fix)}</span></div>`);
+      return `<div class="j-row ${isCut ? "is-cut" : ""}"><div class="j-top"><div class="j-stmt"><span class="j-lbl">${lbl}.</span> ${esc(it.stmt)}</div>${mark}</div></div>`;
+    }).join("");
+    if (fixRows.length) body += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${fixRows.join("")}</div>`;
+  } else {
+    const askMap = {};
+    (ec.ask || []).forEach((bIdx, slot) => { askMap[bIdx] = slot; });
+    const counter = { n: 0, vis: 0 };
+    if (ec.kind === "표") {
+      const th = ec.head.map(h => `<th>${esc(h)}</th>`).join("");
+      const trs = ec.rows.map(r => "<tr>" + r.map(cell => `<td>${renderClozeText(cell, counter, askMap, cutSet, revealed)}</td>`).join("") + "</tr>").join("");
+      body = `<div class="tbl-wrap"><table class="q-tbl"><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`;
+    } else {
+      body = (ec.lines || []).map(ln => `<div class="q-line">${renderClozeText(ln, counter, askMap, cutSet, revealed)}</div>`).join("");
+    }
+  }
+  const ansSol = (ec.kind === "객관식" && Array.isArray(ec.sol)) ? String(ec.sol[ec.ans] || "").trim() : "";
+  const why = revealed && ec.why && (!ansSol || ec.why.trim() !== ansSol) ? `<div class="why-box"><b>💡 핵심 고리</b>${esc(ec.why)}</div>` : "";
+  const rx = revealed && st.rx && st.rx.length
+    ? `<div class="rx-list">` + st.rx.map(r => `<div class="rx-box k-${esc(r.kind || "메모")}"><span class="rx-tag">[${esc(r.kind || "메모")}]</span>${(r.lines || []).map(esc).join("<br>")}</div>`).join("") + `</div>`
+    : "";
+  const imgSrc = ec.img ? ((DATA.images && DATA.images[ec.img]) || ec.img) : "";
+  const img = imgSrc ? `<div class="q-img"><img src="${imgSrc}" alt="참고 그림" data-zoom="1" loading="lazy"></div>` : "";
+  const title = ec.kind === "객관식" ? (ec.stem || ec.title) : ec.title;
+  return `<div class="q-title">${esc(title)}</div>${img}<div>${body}</div>${why}${rx}` +
+    (revealed ? (ec.src ? `<div class="q-src">${esc(ec.src)}</div>` : "") : `<div class="br-tap">탭해서 답 보기</div>`);
+}
+
+function renderBrowse(app){
+  const lec = curLec();
+  if (!lec) { view.mode = "home"; render(); return; }
+  const f = view.brFilter || "all";
+  const secSel = view.brSec == null ? -1 : view.brSec;
+  const hide = !!cfg.browseHide;
+  const todayStart = studyDayRolloverMs(0);
+  const pass = c => {
+    const st = peekCardState(c.id);
+    if (secSel >= 0 && c.sec !== secSel) return false;
+    if (f === "today") return isCardActive(c) && st.reps > 0 && (st.updatedAt || 0) >= todayStart;
+    if (f === "wrong") return isCardActive(c) && st.wrongDay === todayKey();
+    if (f === "susp") return !isCardActive(c);
+    return true;
+  };
+  const cards = lec.cards.filter(pass);
+  const cnt = fn => lec.cards.filter(c => (secSel < 0 || c.sec === secSel) && fn(c)).length;
+  const fTabs = [
+    ["all", "전체", cnt(() => true)],
+    ["today", "오늘 푼 것", cnt(c => isCardActive(c) && peekCardState(c.id).reps > 0 && (peekCardState(c.id).updatedAt || 0) >= todayStart)],
+    ["wrong", "오늘 틀린 것", cnt(c => isCardActive(c) && peekCardState(c.id).wrongDay === todayKey())],
+    ["susp", "정지·컷", cnt(c => !isCardActive(c))]
+  ];
+
+  let html = `<div class="lec-hdr">
+    <button class="btn sm" id="brBack">← 목차</button>
+    <div class="lec-hdr-info">
+      <div style="font-size:17px;font-weight:700;line-height:1.35">📚 ${esc(lec.title)}</div>
+      <div style="font-size:12px;color:var(--muted)">둘러보기는 진도에 기록되지 않습니다</div>
+    </div>
+    <button class="btn sm ${hide ? "soft" : ""}" id="brHide">${hide ? "👁 답 모두 보기" : "🙈 답 가리기"}</button>
+  </div>
+  <div class="br-bar">
+    <select class="lec-select" id="brLec">` + DATA.lectures.map(l =>
+      `<option value="${l.id}" ${l.id === lec.id ? "selected" : ""}>${esc(l.unit)} · ${esc(shortLecTitle(l))}</option>`
+    ).join("") + `</select>
+    ${lec.sections.length > 1 ? `<select class="lec-select" id="brSec"><option value="-1">전체 섹션</option>` +
+      lec.sections.map(s => `<option value="${s.idx}" ${s.idx === secSel ? "selected" : ""}>${s.idx + 1}. ${esc(s.title)}</option>`).join("") + `</select>` : ""}
+  </div>
+  <div class="br-bar">` + fTabs.map(([k, lbl, n]) =>
+    `<button class="subj-tab ${f === k ? "on" : ""}" data-brf="${k}">${lbl} ${n}</button>`).join("") +
+  `</div>`;
+
+  if (!cards.length) {
+    html += `<div class="done-box"><p style="margin:0">이 조건에 맞는 카드가 없습니다</p></div>`;
+  } else {
+    let lastSec = null;
+    cards.forEach(c => {
+      if (c.sec !== lastSec) {
+        lastSec = c.sec;
+        const s = lec.sections[c.sec];
+        html += `<div class="br-sec">${s ? `${s.idx + 1}. ${esc(s.title)}` : ""}</div>`;
+      }
+      const revealed = !hide || browseOpen.has(c.id);
+      const susp = !isCardActive(c);
+      html += `<div class="q-card br-card ${revealed ? "" : "hidden-ans"} ${susp ? "is-susp" : ""}" data-brc="${esc(c.id)}">
+        <div class="q-kind"><span>${esc(effectiveCard(c).kind)}</span><span>${browseStateBadge(c)}</span></div>
+        ${renderCardStatic(c, revealed)}
+      </div>`;
+    });
+  }
+  app.innerHTML = html;
+
+  document.getElementById("brBack").onclick = () => { view.mode = "lecture"; render(); };
+  document.getElementById("brHide").onclick = () => { cfg.browseHide = !hide; saveCfg(); browseOpen = new Set(); render(); };
+  document.getElementById("brLec").onchange = e => openBrowse(e.target.value);
+  const secEl = document.getElementById("brSec");
+  if (secEl) secEl.onchange = e => { view.brSec = Number(e.target.value); window.scrollTo(0, 0); render(); };
+  app.querySelectorAll("[data-brf]").forEach(b => b.onclick = () => { view.brFilter = b.dataset.brf; window.scrollTo(0, 0); render(); });
+  app.querySelectorAll("[data-brc]").forEach(el => el.onclick = e => {
+    const img = e.target.closest("img[data-zoom]");
+    if (img) {
+      const ov = document.createElement("div");
+      ov.className = "img-zoom-bg";
+      ov.innerHTML = `<img src="${img.getAttribute("src")}" alt="확대 그림">`;
+      ov.onclick = () => ov.remove();
+      document.body.appendChild(ov);
+      return;
+    }
+    if (!hide) return;
+    const id = el.dataset.brc;
+    if (browseOpen.has(id)) browseOpen.delete(id); else browseOpen.add(id);
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  });
 }
 
 function startQuiz(title, cards, secIdx, doShuffle, backMode){
@@ -2183,6 +2367,11 @@ document.addEventListener("keydown", e => {
   else if ((e.key === "s" || e.key === "S") && quiz.revealed) { e.preventDefault(); suspendCurrentCard(); }
   else if ((e.key === "h" || e.key === "H") && !["판정","객관식"].includes(effectiveCard(curQuizCard()).kind)) { e.preventDefault(); toggleQuizMode(); }
   else if (e.key === "Escape") { view.mode = (quiz && quiz.backMode) || "lecture"; render(); }
+});
+document.addEventListener("keydown", e => {
+  if (view.mode !== "browse" || e.key !== "Escape" || document.querySelector(".modal-bg.open")) return;
+  view.mode = "lecture";
+  render();
 });
 
 render();
