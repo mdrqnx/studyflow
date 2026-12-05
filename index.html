@@ -284,6 +284,8 @@ b,strong{font-weight:600}
 .done-box p{color:var(--muted);margin:0 0 18px;font-size:14px}
 .done-acts{display:flex;flex-direction:column;gap:9px;max-width:320px;margin:0 auto}
 
+.order-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 2px 8px;font-size:12px;font-weight:500;color:var(--muted)}
+
 /* Card browser */
 .br-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .br-bar .subj-tab{font-size:12.5px;padding:5px 11px}
@@ -486,7 +488,8 @@ function touchCard(id){
 let CARD_MAP = {};
 function rebuildCardMap(){
   CARD_MAP = {};
-  (DATA.lectures || []).forEach(l => l.cards.forEach(c => { CARD_MAP[c.id] = { card: c, lec: l }; }));
+  let ord = 0;
+  (DATA.lectures || []).forEach(l => l.cards.forEach(c => { CARD_MAP[c.id] = { card: c, lec: l, ord: ord++ }; }));
   if (DATA.lectures.length && !DATA.lectures.some(l => l.id === view.lecId)) {
     view.lecId = DATA.lectures[0].id;
   }
@@ -1041,6 +1044,7 @@ function renderHome(app){
     </div>
   </div>`;
 
+  html += orderSegHtml();
   html += `<div class="hero-grid">
     <button class="qbtn due" id="allDue"><div class="qt">🔥 지금 복습할 카드</div><div class="qn">${allDue.length}장</div></button>
     <button class="qbtn wrong" id="allWrong"><div class="qt">🌙 오늘 틀린 것 (5분 리프레시)</div><div class="qn">${allWrong.length}장</div></button>
@@ -1105,6 +1109,7 @@ function renderHome(app){
     view.subj = b.dataset.subj;
     render();
   });
+  bindOrderSeg(app);
   document.getElementById("allDue").onclick = () => startQuiz("지금 복습", allDue, -1, true, "home");
   document.getElementById("allWrong").onclick = () => startQuiz("오늘 틀린 것", allWrong, -1, true, "home");
   app.querySelectorAll("[data-open-lec]").forEach(b => b.onclick = () => {
@@ -1152,6 +1157,7 @@ function renderLecture(app){
     </div>
   </div>`;
 
+  html += orderSegHtml();
   html += `<div class="quick-grid">
     <button class="qbtn due" id="goDue"><div class="qt">🔥 지금 복습</div><div class="qn">${dueCards.length}장</div></button>
     <button class="qbtn wrong" id="goWrong"><div class="qt">🌙 오늘 틀린 것</div><div class="qn">${wrongCards.length}장</div></button>
@@ -1203,6 +1209,7 @@ function renderLecture(app){
   document.getElementById("goWrong").onclick = () => startQuiz(`${lec.unit} 오늘 틀린 것`, wrongCards, -1, true, "lecture");
   document.getElementById("goAll").onclick = () => startQuiz(`${lec.unit} 전체 섞기`, activeCards, -1, true, "lecture");
   document.getElementById("goBrowse").onclick = () => openBrowse(lec.id);
+  bindOrderSeg(app);
   app.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openNote(Number(b.dataset.note)));
   app.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => {
     const si = Number(b.dataset.quiz);
@@ -1433,9 +1440,27 @@ function renderBrowse(app){
   });
 }
 
+function orderSegHtml(){
+  const seq = cfg.order === "seq";
+  return `<div class="order-row"><span>문제 순서</span><div class="mode-seg">
+    <button type="button" class="${seq ? "" : "on"}" data-order="shuffle">🔀 섞기</button>
+    <button type="button" class="${seq ? "on" : ""}" data-order="seq">↓ 덱 순서대로</button>
+  </div></div>`;
+}
+function bindOrderSeg(app){
+  app.querySelectorAll("[data-order]").forEach(b => b.onclick = () => {
+    cfg.order = b.dataset.order;
+    saveCfg();
+    toast(cfg.order === "seq" ? "덱 순서대로 풉니다" : "순서를 섞어서 풉니다");
+    render();
+  });
+}
+
 function startQuiz(title, cards, secIdx, doShuffle, backMode){
   if (!cards.length) { toast("풀 카드가 없습니다"); return; }
-  const q = doShuffle ? shuffle(cards.map(c => c.id)) : cards.map(c => c.id);
+  const ids = cards.map(c => c.id);
+  const ordOf = id => (CARD_MAP[id] ? CARD_MAP[id].ord : 0);
+  const q = (doShuffle && cfg.order !== "seq") ? shuffle(ids) : ids.sort((a, b) => ordOf(a) - ordOf(b));
   quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
   prepareCardOrder();
   view.mode = "quiz";
