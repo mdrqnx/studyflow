@@ -383,6 +383,41 @@ b,strong{font-weight:600}
   .lec-hdr{flex-wrap:wrap}
   .lec-select{max-width:100%;width:100%}
 }
+
+/* Score view (점수 · 배점 · 목표) */
+.sc-head{border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin-bottom:18px}
+.sc-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sc-big{font-size:28px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.1}
+.sc-k{font-size:13px;color:var(--muted);font-weight:500}
+.sc-sub{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-ok{color:var(--green-ink)}.sc-bad{color:var(--red-ink)}.sc-warn{color:var(--amber-ink)}
+.sc-bar{position:relative;height:10px;border-radius:5px;background:var(--surface2);margin:12px 0 6px;overflow:visible}
+.sc-bar i{position:absolute;top:0;bottom:0;border-radius:5px}
+.sc-bar .got{left:0;background:var(--ink)}
+.sc-bar .proj{background:var(--blue);opacity:.45}
+.sc-bar .tgt{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);border-radius:1px}
+.sc-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-round{margin-bottom:22px}
+.sc-rhdr{display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sc-rname{font-weight:700;font-size:15px}
+.sc-rmeta{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-rright{margin-left:auto;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.sc-part{padding:10px 0;border-bottom:1px solid var(--line2)}
+.sc-pline{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sc-plabel{font-weight:600;font-size:14px;min-width:72px}
+.sc-pw{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-pv{margin-left:auto;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.sc-slider{display:flex;align-items:center;gap:10px;margin-top:6px}
+.sc-slider input[type=range]{flex:1;accent-color:var(--blue)}
+.sc-slider .pct{width:46px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.sc-note{font-size:12px;color:var(--amber-ink);margin-top:2px}
+.sc-profs{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.sc-prof{font-size:12px;padding:3px 8px;border-radius:7px;background:var(--surface);color:var(--ink2);font-variant-numeric:tabular-nums}
+.sc-prof b{color:var(--ink)}
+.sc-prof.est{border:1px dashed var(--line)}
+.sc-need{font-size:13px;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--blue-bg);color:var(--blue-ink);font-variant-numeric:tabular-nums}
+.sc-foot{font-size:11.5px;color:var(--faint);margin-top:18px;line-height:1.5}
+.sc-empty{padding:40px 0;text-align:center;color:var(--muted);font-size:14px}
 </style>
 </head>
 <body>
@@ -390,6 +425,7 @@ b,strong{font-weight:600}
 <div class="topbar">
   <div class="brand" id="btnHome">StudyFlow</div>
   <div class="spacer"></div>
+  <button class="chip" id="btnScore">점수</button>
   <button class="chip" id="syncBadge" title="클릭해서 동기화">☁ 로컬</button>
   <button class="chip" id="btnSettings">설정</button>
 </div>
@@ -470,6 +506,7 @@ if (!DATA.lectures || !DATA.lectures.length) {
       DATA.lectures = cached.lectures;
       DATA.images = cached.images || DATA.images || {};
       DATA.builtAt = cached.builtAt || "";
+      if (cached.scores) DATA.scores = cached.scores;
       cachedDataRawUrl = cached.rawUrl || "";
     }
   } catch {}
@@ -823,11 +860,12 @@ async function pullSync(silent){
               DATA.lectures = parsed.lectures;
               DATA.images = parsed.images || {};
               DATA.builtAt = parsed.builtAt || "";
+              DATA.scores = parsed.scores || null;
               rebuildCardMap();
               dataUpdated = true;
             }
             cachedDataRawUrl = df.raw_url || "";
-            try { localStorage.setItem(LS_DATA, JSON.stringify({ builtAt: DATA.builtAt, rawUrl: cachedDataRawUrl, lectures: DATA.lectures, images: DATA.images || {} })); } catch {}
+            try { localStorage.setItem(LS_DATA, JSON.stringify({ builtAt: DATA.builtAt, rawUrl: cachedDataRawUrl, lectures: DATA.lectures, images: DATA.images || {}, scores: DATA.scores || null })); } catch {}
           }
         }
       }
@@ -1051,6 +1089,7 @@ function render(){
   else if (view.mode === "note") { dock.style.display = "block"; renderNote(app, dock); }
   else if (view.mode === "quiz") { dock.style.display = "block"; renderQuiz(app, dock); }
   else if (view.mode === "browse") { dock.style.display = "none"; renderBrowse(app); }
+  else if (view.mode === "score") { dock.style.display = "none"; renderScore(app); }
 }
 
 function profOf(lec){
@@ -1064,6 +1103,126 @@ function profOf(lec){
 
 function shortLecTitle(lec){
   return lec.title.replace(/^(Biochem|Gross|Histo|Embryo)\s+\S+\s*/i, "").trim() || lec.title;
+}
+
+
+// ── 점수 · 배점 · 목표 (docs/course/score-plan.json → DATA.scores) ──
+const LS_SCORE = "studyflow_score_v1";
+let scoreUI = (() => { try { return JSON.parse(localStorage.getItem(LS_SCORE) || "{}"); } catch { return {}; } })();
+function saveScoreUI(){ try { localStorage.setItem(LS_SCORE, JSON.stringify(scoreUI)); } catch {} }
+const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+const f2 = x => (Math.round(x * 100) / 100).toFixed(2);
+
+function scoreModel(sub){
+  const areaLabel = {}; (sub.areas || []).forEach(a => areaLabel[a.key] = a.label);
+  // 영역별 지난 정답률(가중 없이 점수/만점 합) — 남은 회차 슬라이더 기본값
+  const past = {};
+  sub.rounds.forEach(r => r.parts.forEach(p => {
+    if (p.score == null || !p.max) return;
+    const a = past[p.area] || (past[p.area] = { s: 0, m: 0 });
+    a.s += p.score; a.m += p.max;
+  }));
+  let got = 0, done = 0, left = 0, proj = 0;
+  const rounds = sub.rounds.map((r, ri) => {
+    const parts = r.parts.map((p, pi) => {
+      const doneP = p.score != null && p.max;
+      const key = `${sub.key}|${ri}|${pi}`;
+      let pct;
+      if (doneP) pct = p.score / p.max * 100;
+      else if (scoreUI[key] != null) pct = scoreUI[key];
+      else if (p.guess != null) pct = p.guess;
+      else if (past[p.area] && past[p.area].m) pct = Math.round(past[p.area].s / past[p.area].m * 100);
+      else pct = 50;
+      const pts = p.weight * pct / 100;
+      if (doneP) { got += pts; done += p.weight; } else { left += p.weight; proj += pts; }
+      return { ...p, key, done: doneP, pct, pts, label: areaLabel[p.area] || p.area };
+    });
+    const rw = parts.reduce((a, p) => a + p.weight, 0);
+    const rDone = parts.every(p => p.done);
+    const rGot = parts.filter(p => p.done).reduce((a, p) => a + p.pts, 0);
+    return { ...r, parts, rw, rDone, rGot, rPts: parts.reduce((a, p) => a + p.pts, 0) };
+  });
+  const bonus = sub.bonus || 0;
+  const examGoal = sub.target - bonus;
+  const need = Math.max(0, examGoal - got);
+  return { rounds, got, done, left, proj, bonus, examGoal, need, needPct: left ? need / left * 100 : 0, past };
+}
+
+function profChips(p){
+  if (!p.profs || !p.profs.length) return "";
+  const byQ = p.profs.every(x => x.q != null);
+  const tot = p.profs.reduce((a, x) => a + (byQ ? x.q : (x.h || 0)), 0) || 1;
+  return `<div class="sc-profs">` + p.profs.map(x => {
+    const n = byQ ? x.q : (x.h || 0);
+    const share = n / tot;
+    const w = p.weight * share;
+    const unit = byQ ? `${x.est ? "~" : ""}${n}문항` : `${n}교시`;
+    const per = byQ && n ? ` · 문항당 ${f2(p.weight / tot)}` : "";
+    return `<span class="sc-prof ${x.est || !byQ ? "est" : ""}"><b>${esc(x.name)}</b> ${unit} · ${Math.round(share * 100)}% · <b>${f2(w)}점</b>${per}</span>`;
+  }).join("") + `</div>`;
+}
+
+function renderScore(app){
+  const S = DATA.scores;
+  if (!S || !S.subjects || !S.subjects.length) {
+    app.innerHTML = `<div class="sc-empty">점수 데이터가 아직 없습니다.<br>PC에서 <code>python -X utf8 tools/build-study-app.py --push</code> 후 동기화하면 보입니다.</div>`;
+    return;
+  }
+  const subs = S.subjects;
+  const cur = subs.find(x => x.key === scoreUI._subj) || subs[0];
+  const m = scoreModel(cur);
+  const total = m.got + m.proj;
+  const final = total + ((cur.bonusGate == null || total > cur.bonusGate) ? m.bonus : 0);
+  const okCls = final >= cur.target ? "sc-ok" : (final >= cur.target - 3 ? "sc-warn" : "sc-bad");
+  const pctOf = x => Math.max(0, Math.min(100, x)) + "%";
+
+  let h = `<div class="subj-tabs">` + subs.map(x =>
+    `<button class="subj-tab ${x.key === cur.key ? "on" : ""}" data-scsubj="${esc(x.key)}">${esc(x.label)}</button>`).join("") + `</div>`;
+
+  h += `<div class="sc-head">
+    <div class="sc-row"><span class="sc-k">예상 최종</span><span class="sc-big ${okCls}">${f1(final)}</span>
+      <span class="sc-sub">목표 ${cur.target} (${esc(cur.bonusNote || "")} ${m.bonus}점 포함 → 시험 ${f1(m.examGoal)})</span></div>
+    <div class="sc-bar">
+      <i class="got" style="width:${pctOf(m.got)}"></i>
+      <i class="proj" style="left:${pctOf(m.got)};width:${pctOf(m.proj)}"></i>
+      <span class="tgt" style="left:${pctOf(m.examGoal)}"></span>
+    </div>
+    <div class="sc-legend">
+      <span>받은 점수 <b>${f1(m.got)}</b> / ${f2(m.done)}</span>
+      <span>남은 배점 ${f2(m.left)}</span>
+      <span>슬라이더 예상 +${f1(m.proj)}</span>
+      <span>시험 목표까지 <b>${f1(m.need)}</b></span>
+    </div>
+    ${m.left ? `<div class="sc-need">남은 회차 전부 똑같이 <b>${f1(m.needPct)}%</b> 받으면 목표 ${cur.target}점 (시험 ${f1(m.examGoal)}) 도달${m.needPct > 100 ? " — 남은 배점으로는 불가능" : ""}</div>` : ""}
+  </div>`;
+
+  m.rounds.forEach(r => {
+    const right = r.rDone
+      ? `${f2(r.rGot)} / ${f2(r.rw)} <span class="sc-rmeta">(${Math.round(r.rGot / r.rw * 100)}%)</span>`
+      : `예상 ${f1(r.rPts)} / ${f2(r.rw)}`;
+    h += `<div class="sc-round"><div class="sc-rhdr"><span class="sc-rname">${esc(r.name)}</span><span class="sc-rmeta">${esc(r.date || "")} · 배점 ${f2(r.rw)}</span><span class="sc-rright">${right}</span></div>`;
+    r.parts.forEach(p => {
+      const qtxt = p.max ? ` · ${p.done ? "" : "~"}${p.max}${p.area === "histolab" ? "점 환산" : "문항"}` : "";
+      h += `<div class="sc-part"><div class="sc-pline"><span class="sc-plabel">${esc(p.label)}</span>
+        <span class="sc-pw">배점 ${f2(p.weight)}${qtxt}${p.max ? ` · 1문항 ${f2(p.weight / p.max)}` : ""}</span>
+        <span class="sc-pv">${p.done ? `${p.score}/${p.max} · ${Math.round(p.pct)}% → <b>${f2(p.pts)}</b>` : `→ ${f2(p.pts)}`}</span></div>`;
+      if (!p.done) {
+        h += `<div class="sc-slider"><input type="range" min="0" max="100" step="1" value="${Math.round(p.pct)}" data-sckey="${p.key}"><span class="pct">${Math.round(p.pct)}%</span></div>`;
+        if (p.guessNote) h += `<div class="sc-note">${esc(p.guessNote)}</div>`;
+      }
+      h += profChips(p) + `</div>`;
+    });
+    h += `</div>`;
+  });
+
+  h += `<div class="sc-foot">교수 칩 = 이름 · 문항(또는 교시) · 그 영역 안 비율 · 반영 점수 · 문항당 점수. 점선 칩은 시수 비례 추정. 슬라이더 기본값 = 그 영역 지난 정답률(조직 땡시는 교수 안내 반영). 정본 = docs/course/06-confirmed-facts.md · 데이터 ${esc(S.updated || "")}.</div>`;
+  app.innerHTML = h;
+
+  app.querySelectorAll("[data-scsubj]").forEach(b => b.onclick = () => { scoreUI._subj = b.dataset.scsubj; saveScoreUI(); render(); });
+  app.querySelectorAll("[data-sckey]").forEach(inp => {
+    inp.oninput = () => { inp.nextElementSibling.textContent = inp.value + "%"; };
+    inp.onchange = () => { scoreUI[inp.dataset.sckey] = Number(inp.value); saveScoreUI(); const y = window.scrollY; render(); window.scrollTo(0, y); };
+  });
 }
 
 function renderHome(app){
@@ -2451,6 +2610,7 @@ document.getElementById("cfgUnsuspend").onclick = () => {
   render();
 };
 document.getElementById("btnHome").onclick = () => { view.mode = "home"; render(); };
+document.getElementById("btnScore").onclick = () => { view.mode = "score"; window.scrollTo(0, 0); render(); };
 document.getElementById("syncBadge").onclick = () => pullSync(false);
 
 // ── Keyboard & 8BitDo Micro shortcuts ─────────────────────
