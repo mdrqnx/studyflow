@@ -103,6 +103,13 @@ b,strong{font-weight:600}
 .btn.danger{background:var(--red-bg);border-color:#ffc9c9;color:var(--red);font-weight:500}
 .btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
 .btn.full{width:100%;padding:13px;font-size:15px;border-radius:12px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+@media (hover:hover) and (pointer:fine){.btn.ghost:hover{background:#eef0f3;color:var(--ink)}}
+.btn kbd,.tbtn kbd{font-family:inherit;font-size:10.5px;font-weight:500;padding:0 5px;border-radius:4px;background:rgba(255,255,255,.16);opacity:.75;margin-left:4px}
+.tbtn kbd{background:#f1f3f5;color:#868e96;opacity:1}
+.tbtn{display:inline-flex;align-items:center;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:500;color:#495057;border:1px solid transparent}
+@media (hover:hover) and (pointer:fine){.tbtn:hover{background:#f1f3f5;border-color:var(--line)}}
+.tbtn.danger{color:#e03131}
 
 /* Note View */
 .note-hdr{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
@@ -136,12 +143,32 @@ b,strong{font-weight:600}
 .nt-tbl th{background:#f1f3f5;font-weight:600}
 
 /* Quiz View */
-.q-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.q-prog{height:6px;background:#e9ecef;border-radius:4px;overflow:hidden;margin-bottom:14px}
-.q-prog > i{display:block;height:100%;background:var(--blue);transition:width .2s}
-.q-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;box-shadow:var(--shadow)}
-.q-kind{font-size:12px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.q-title{font-size:17.5px;font-weight:700;margin:6px 0 14px;line-height:1.4;letter-spacing:-.02em}
+.q-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.q-htitle{flex:1;min-width:0;text-align:center;font-size:12.5px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.q-count{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.q-num{font-size:12.5px;color:var(--muted);font-weight:500}
+.q-num b{font-size:14px;color:var(--ink);font-weight:700}
+.q-retry{font-size:11.5px;font-weight:600;color:var(--red);background:var(--red-bg);border:1px solid #ffc9c9;padding:1px 7px;border-radius:8px}
+.q-prog{display:flex;height:4px;background:#e9ecef;border-radius:3px;overflow:hidden;margin-bottom:14px}
+.q-prog > i{display:block;height:100%;transition:width .25s}
+.q-prog .p-ok{background:var(--blue)}
+.q-prog .p-retry{background:#ffa8a8}
+.q-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px 18px;box-shadow:var(--shadow)}
+.q-kind{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;font-size:12px;color:var(--muted);font-weight:500}
+.q-srcs{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0}
+.src-tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap;background:#f1f3f5;color:#495057;font-variant-numeric:tabular-nums}
+.src-tag.k-exam{background:#fff4e6;color:#d9480f}
+.src-tag.k-form{background:var(--violet-bg);color:var(--violet)}
+.src-tag.k-lec{background:var(--green-bg);color:var(--green)}
+.src-tag.k-lab{background:#e6fcf5;color:#087f5b}
+.src-tag.k-hw{background:var(--blue-bg);color:var(--blue)}
+.src-tag.k-slide,.src-tag.k-sum{background:#f1f3f5;color:#868e96}
+.q-lec{font-size:11.5px;color:#868e96;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.q-st{flex:0 0 auto;font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.q-st.fresh{background:var(--blue-bg);color:var(--blue)}
+.q-st.seen{background:#f1f3f5;color:#868e96}
+.q-st.wrong,.q-st.retry{background:var(--red-bg);color:var(--red)}
+.q-title{font-size:17.5px;font-weight:700;margin:0 0 14px;line-height:1.45;letter-spacing:-.02em}
 .q-img{margin:0 0 14px;text-align:center;background:#fafbfc;border:1px solid #eef0f3;border-radius:12px;padding:8px}
 .q-img img{max-width:100%;max-height:300px;object-fit:contain;border-radius:8px;cursor:zoom-in;vertical-align:middle}
 .img-zoom-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
@@ -179,12 +206,13 @@ b,strong{font-weight:600}
 .is-cut .j-cut{background:#d0ebff;color:var(--blue);text-decoration:none}
 
 /* Past-exam MCQ */
-.mcq-list{display:flex;flex-direction:column;gap:8px}
-.mcq-opt{width:100%;text-align:left;padding:11px 13px;border-radius:11px;border:1.5px solid #e5e8ec;background:#fafbfc;transition:border-color .1s,background .1s,transform .06s;display:flex;flex-direction:column;gap:5px}
+.mcq-list{display:flex;flex-direction:column;gap:7px}
+.mcq-opt{width:100%;text-align:left;padding:11px 14px;border-radius:12px;border:1px solid #e5e8ec;background:#fff;transition:border-color .1s,background .1s,transform .06s;display:flex;flex-direction:column;gap:5px}
 @media (hover:hover) and (pointer:fine){.mcq-opt:not(.rev):hover{border-color:#74c0fc;background:#f4faff}}
 .mcq-opt:not(.rev):active{transform:scale(.99)}
 .mcq-opt-top{display:flex;align-items:flex-start;gap:8px;font-size:15.5px;line-height:1.55;color:var(--ink)}
-.mcq-num{font-weight:600;color:var(--blue);flex:0 0 auto;min-width:18px}
+.mcq-num{font-weight:600;color:#adb5bd;flex:0 0 auto;min-width:18px}
+@media (hover:hover) and (pointer:fine){.mcq-opt:not(.rev):hover .mcq-num{color:var(--blue)}}
 .mcq-opt.is-ans{border-color:#51cf66;background:var(--green-bg)}
 .mcq-opt.is-ans .mcq-num,.mcq-opt.is-ans .mcq-txt{color:#1b5e20;font-weight:600}
 .mcq-opt.is-wrong{border-color:#ff8787;background:var(--red-bg)}
@@ -242,15 +270,15 @@ b,strong{font-weight:600}
 .why-box{margin-top:12px;border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.58;background:var(--violet-bg);border-left:4px solid #7950f2;color:var(--ink)}
 .why-box b{color:var(--violet);margin-right:5px;font-weight:600}
 .note-body p{margin:8px 0}
-.q-src{margin-top:12px;font-size:11.5px;color:#868e96}
+.q-src{margin-top:14px;padding-top:10px;border-top:1px dashed #e9ecef;font-size:11.5px;color:#adb5bd}
 
 /* Bottom fixed bar */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
 .dock-in{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-.dock-tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.dock-tools{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
 .dock-rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.rbtn{padding:11px 8px;border-radius:12px;font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid transparent}
-.rbtn small{font-size:11px;font-weight:400;opacity:.85}
+.rbtn{padding:10px 8px;border-radius:12px;font-weight:600;font-size:14.5px;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid transparent}
+.rbtn small{font-size:11px;font-weight:500;opacity:.7;font-variant-numeric:tabular-nums}
 .rbtn.again{background:var(--red-bg);color:var(--red);border-color:#ffc9c9}
 .rbtn.hard{background:var(--amber-bg);color:var(--amber);border-color:#ffd8a8}
 .rbtn.good{background:var(--green-bg);color:var(--green);border-color:#b2f2bb}
@@ -280,8 +308,14 @@ b,strong{font-weight:600}
 .toast.show{opacity:1}
 
 .done-box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px 20px;text-align:center;box-shadow:var(--shadow)}
-.done-box h2{margin:0 0 8px;font-size:20px;font-weight:700}
-.done-box p{color:var(--muted);margin:0 0 18px;font-size:14px}
+.done-box h2{margin:2px 0 16px;font-size:20px;font-weight:700}
+.done-ttl{font-size:12.5px;color:var(--muted);font-weight:500}
+.done-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:360px;margin:0 auto 20px}
+.done-stats div{display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:#f8f9fa;font-variant-numeric:tabular-nums}
+.done-stats b{font-size:18px;font-weight:700}
+.done-stats span{font-size:11px;color:var(--muted);font-weight:500}
+.done-stats .ok b{color:var(--green)}
+.done-stats .no b{color:var(--red)}
 .done-acts{display:flex;flex-direction:column;gap:9px;max-width:320px;margin:0 auto}
 
 .order-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0 2px 8px;font-size:12px;font-weight:500;color:var(--muted)}
@@ -918,6 +952,23 @@ function toast(msg){
 // ── Rendering Helpers ─────────────────────────────────────
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
+// 카드 src 문자열 → 출처 배지 [{t, k}] (k = exam · form · lec · lab · hw · sum · slide)
+function srcTags(src){
+  const s = String(src || "");
+  const tags = [];
+  const years = new Set();
+  for (const m of s.matchAll(/★\s?(\d{2})(?!\d)/g)) years.add(m[1]);
+  for (const m of s.matchAll(/(?<![\d/])20([12]\d)(?!\d)(?!\s*s\d)/g)) years.add(m[1]);
+  if (years.size) tags.push({ t: [...years].sort((a, b) => b - a).map(y => "’" + y).join(" · ") + " 기출", k: "exam" });
+  if (/형성\s*\d/.test(s)) tags.push({ t: "형성평가", k: "form" });
+  if (/HW\s*Set/i.test(s)) tags.push({ t: "HW", k: "hw" });
+  if (/🎙/.test(s)) tags.push({ t: "수업 강조", k: "lec" });
+  if (/실습/.test(s)) tags.push({ t: "실습", k: "lab" });
+  if (/정리표/.test(s)) tags.push({ t: "정리표", k: "sum" });
+  if (!tags.length) tags.push({ t: "슬라이드", k: "slide" });
+  return tags;
+}
+
 function renderClozeText(text, counter, askMap, cutSet, revealed){
   let out = "", pos = 0;
   CLOZE_RE.lastIndex = 0;
@@ -1316,7 +1367,7 @@ function renderCardStatic(c, revealed){
         const s = String(sols[i] || "").trim();
         return s ? `<div class="mcq-sol-row ${i === ec.ans ? "is-ans" : ""}"><span class="mcq-sol-num">${NUMS[i] || (i + 1)}</span><span>${esc(s)}</span></div>` : "";
       }).filter(Boolean);
-      if (rows.length) body += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${rows.join("")}</div>`;
+      if (rows.length) body += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">선지 해설</div>${rows.join("")}</div>`;
     }
   } else if (ec.kind === "판정") {
     const fixRows = [];
@@ -1327,7 +1378,7 @@ function renderCardStatic(c, revealed){
       if (revealed && !isCut && it.fix) fixRows.push(`<div class="mcq-sol-row"><span class="mcq-sol-num">${lbl}.</span><span>${esc(it.fix)}</span></div>`);
       return `<div class="j-row ${isCut ? "is-cut" : ""}"><div class="j-top"><div class="j-stmt"><span class="j-lbl">${lbl}.</span> ${esc(it.stmt)}</div>${mark}</div></div>`;
     }).join("");
-    if (fixRows.length) body += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${fixRows.join("")}</div>`;
+    if (fixRows.length) body += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">선지 해설</div>${fixRows.join("")}</div>`;
   } else {
     const askMap = {};
     (ec.ask || []).forEach((bIdx, slot) => { askMap[bIdx] = slot; });
@@ -1341,7 +1392,7 @@ function renderCardStatic(c, revealed){
     }
   }
   const ansSol = (ec.kind === "객관식" && Array.isArray(ec.sol)) ? String(ec.sol[ec.ans] || "").trim() : "";
-  const why = revealed && ec.why && (!ansSol || ec.why.trim() !== ansSol) ? `<div class="why-box"><b>💡 핵심 고리</b>${esc(ec.why)}</div>` : "";
+  const why = revealed && ec.why && (!ansSol || ec.why.trim() !== ansSol) ? `<div class="why-box"><b>핵심 고리</b>${esc(ec.why)}</div>` : "";
   const rx = revealed && st.rx && st.rx.length
     ? `<div class="rx-list">` + st.rx.map(r => `<div class="rx-box k-${esc(r.kind || "메모")}"><span class="rx-tag">[${esc(r.kind || "메모")}]</span>${(r.lines || []).map(esc).join("<br>")}</div>`).join("") + `</div>`
     : "";
@@ -1461,7 +1512,7 @@ function startQuiz(title, cards, secIdx, doShuffle, backMode){
   const ids = cards.map(c => c.id);
   const ordOf = id => (CARD_MAP[id] ? CARD_MAP[id].ord : 0);
   const q = (doShuffle && cfg.order !== "seq") ? shuffle(ids) : ids.sort((a, b) => ordOf(a) - ordOf(b));
-  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
+  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, total: q.length, cleared: new Set(), idx: 0, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
   prepareCardOrder();
   view.mode = "quiz";
   window.scrollTo(0, 0);
@@ -1635,7 +1686,12 @@ function renderQuiz(app, dock){
   const ec = effectiveCard(c);
   const st = getCardState(c.id);
   const cutSet = new Set(st.cut);
-  const pct = Math.round((quiz.idx / quiz.queue.length) * 100);
+  const total = quiz.total || quiz.queue.length;
+  const clearedN = Math.min(total, quiz.cleared ? quiz.cleared.size : quiz.idx);
+  const retryN = Math.max(0, quiz.queue.length - Math.max(quiz.idx, total));
+  const isRetry = quiz.idx >= total;
+  const pct = total ? (clearedN / total) * 100 : 0;
+  const pctRetry = total ? Math.min(100 - pct, (retryN / total) * 100) : 0;
   const cardEntry = CARD_MAP[c.id];
   const lec = cardEntry ? cardEntry.lec : curLec();
   const secTitle = lec && lec.sections[c.sec] ? lec.sections[c.sec].title : "";
@@ -1678,7 +1734,7 @@ function renderQuiz(app, dock){
         return `<div class="mcq-sol-row ${rCls}"><span class="mcq-sol-num">${NUMS[dispIdx] || (dispIdx + 1)}</span><span>${esc(s)}</span></div>`;
       }).filter(Boolean);
       if (solRows.length) {
-        bodyHtml += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${solRows.join("")}</div>`;
+        bodyHtml += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">선지 해설</div>${solRows.join("")}</div>`;
       }
     }
   } else if (ec.kind === "판정") {
@@ -1733,7 +1789,7 @@ function renderQuiz(app, dock){
       </div>`;
     }).join("");
     if (judgeFixRows.length) {
-      bodyHtml += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">📝 선지 해설</div>${judgeFixRows.join("")}</div>`;
+      bodyHtml += `<div class="mcq-sol-box"><div class="mcq-sol-hdr">선지 해설</div>${judgeFixRows.join("")}</div>`;
     }
   } else if (ec.kind === "표") {
     const askMap = {};
@@ -1760,7 +1816,7 @@ function renderQuiz(app, dock){
       const optLens = [...new Set(groups.map(g => g.options.length))];
       const optSpan = optLens.length === 1 ? `각 ${optLens[0]}지선다` : `각 ${Math.min(...optLens)}~${Math.max(...optLens)}지선다`;
       choiceHtml = `<div class="choice-bank">
-        <div class="cb-hdr"><span>🎯 빈칸별 보기 (눈으로 고르거나 탭)</span><span>${optSpan}</span></div>
+        <div class="cb-hdr"><span>보기</span><span>${optSpan}</span></div>
         <div class="cb-groups">` + groups.map(g => {
           const pickedOi = picks[g.slot];
           const numLbl = NUMS[g.visIdx] || String(g.visIdx + 1);
@@ -1779,7 +1835,7 @@ function renderQuiz(app, dock){
         return `<span class="cb-res ${isOk ? "ok" : "no"}">${numLbl} ${esc(pickedTxt)} ${isOk ? "✓" : "✗"}</span>`;
       });
       if (pickedRows.length) {
-        choiceHtml = `<div class="cb-mypicks"><span>내 선택:</span>${pickedRows.join("")}</div>`;
+        choiceHtml = `<div class="cb-mypicks"><span>내 선택</span>${pickedRows.join("")}</div>`;
       }
     }
   }
@@ -1787,7 +1843,7 @@ function renderQuiz(app, dock){
   const ansSol = (ec.kind === "객관식" && Array.isArray(ec.sol)) ? String(ec.sol[ec.ans] || "").trim() : "";
   const showWhy = !!(quiz.revealed && ec.why && (!ansSol || ec.why.trim() !== ansSol));
   const whyHtml = showWhy
-    ? `<div class="why-box"><b>💡 핵심 고리</b>${esc(ec.why)}</div>`
+    ? `<div class="why-box"><b>핵심 고리</b>${esc(ec.why)}</div>`
     : "";
 
   let rxHtml = "";
@@ -1811,18 +1867,28 @@ function renderQuiz(app, dock){
   const imgSrc = ec.img ? ((DATA.images && DATA.images[ec.img]) || ec.img) : "";
   const imgHtml = imgSrc ? `<div class="q-img"><img src="${imgSrc}" alt="참고 그림" id="qCardImg"></div>` : "";
 
+  const stBadge = isRetry
+    ? `<span class="q-st retry">재확인</span>`
+    : (st.lapses ? `<span class="q-st wrong">오답 ${st.lapses}</span>`
+      : (st.reps ? `<span class="q-st seen">${st.reps}회차</span>` : `<span class="q-st fresh">신규</span>`));
+  const lecLbl = (quiz.secIdx < 0 && lec) ? `<span class="q-lec">${esc(lec.title)}${secTitle ? ` · ${esc(secTitle)}` : ""}</span>` : "";
+  const srcHtml = srcTags(ec.src).map(t => `<span class="src-tag k-${t.k}">${esc(t.t)}</span>`).join("");
+
   app.innerHTML = `
     <div class="q-head">
-      <button class="btn sm" id="qExit">← 나가기</button>
-      <div style="font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:center">${esc(quiz.title)}</div>
+      <button class="btn sm ghost" id="qExit">← 나가기</button>
+      <div class="q-htitle">${esc(quiz.title)}</div>
       ${modeSegHtml}
-      <div style="font-size:13px;font-weight:600;color:var(--blue);white-space:nowrap;font-variant-numeric:tabular-nums">${quiz.idx + 1} / ${quiz.queue.length}</div>
+      <div class="q-count">
+        ${retryN ? `<span class="q-retry">다시 ${retryN}</span>` : ""}
+        <span class="q-num"><b>${clearedN}</b> / ${total}</span>
+      </div>
     </div>
-    <div class="q-prog"><i style="width:${pct}%"></i></div>
+    <div class="q-prog"><i class="p-ok" style="width:${pct}%"></i><i class="p-retry" style="width:${pctRetry}%"></i></div>
     <div class="q-card">
       <div class="q-kind">
-        <span>${esc(ec.kind)} · ${esc(secTitle)}</span>
-        <span>${st.lapses ? `오답 ${st.lapses}회` : (st.reps ? `${st.reps}회차` : "신규")}</span>
+        <span class="q-srcs">${srcHtml}${lecLbl}</span>
+        ${stBadge}
       </div>
       <div class="q-title">${esc(displayTitle)}</div>
       ${imgHtml}
@@ -1830,7 +1896,7 @@ function renderQuiz(app, dock){
       ${choiceHtml}
       ${whyHtml}
       ${rxHtml}
-      ${quiz.revealed ? `<div class="q-src">${esc(ec.src)}${ec.kind === "객관식" ? "" : (ec.kind === "판정" ? " · 팁: 이미 외운 항목은 오른쪽 '컷' 버튼으로 바로 컷하세요" : " · 팁: 이미 외운 항목은 옆의 × 버튼으로 바로 컷하세요")}</div>` : ""}
+      ${quiz.revealed && ec.src ? `<div class="q-src">${esc(ec.src)}</div>` : ""}
     </div>
   `;
   const qCardImg = document.getElementById("qCardImg");
@@ -1846,22 +1912,22 @@ function renderQuiz(app, dock){
 
   if (!quiz.revealed) {
     dock.innerHTML = `<div class="dock-in">
-      <button class="btn dark full" id="btnReveal">${ec.kind === "객관식" ? "보기 선택 (1~5) 또는 정답 바로 보기 (Space)" : "정답 확인 (Space)"}</button>
+      <button class="btn dark full" id="btnReveal">정답 보기<kbd>${ec.kind === "객관식" ? "1–5 · Space" : "Space"}</kbd></button>
     </div>`;
     document.getElementById("btnReveal").onclick = () => { quiz.revealed = true; render(); };
   } else {
     const ivls = nextIntervals(st);
     dock.innerHTML = `<div class="dock-in">
       <div class="dock-tools">
-        <button class="btn sm" id="btnEdit">✏️ 직접 편집 (E)</button>
-        <button class="btn sm soft" id="btnRx">🤖 처방 (Q)</button>
-        <button class="btn sm danger" id="btnSuspend">🚫 카드 컷 (S)</button>
-        ${hideNote ? "" : `<button class="btn sm" id="btnJumpNote">📖 정리본</button>`}
+        <button class="tbtn" id="btnEdit">편집<kbd>E</kbd></button>
+        <button class="tbtn" id="btnRx">처방<kbd>Q</kbd></button>
+        ${hideNote ? "" : `<button class="tbtn" id="btnJumpNote">정리본</button>`}
+        <button class="tbtn danger" id="btnSuspend">카드 컷<kbd>S</kbd></button>
       </div>
       <div class="dock-rates">
-        <button class="rbtn again" id="rAgain">다시<small>10m · 1</small></button>
+        <button class="rbtn again" id="rAgain">다시<small>10분 · 1</small></button>
         <button class="rbtn hard" id="rHard">애매<small>${fmtIvl(ivls.hardDays)} · 2</small></button>
-        <button class="rbtn good" id="rGood">알았음<small>${fmtIvl(ivls.goodDays)} · 3/Space</small></button>
+        <button class="rbtn good" id="rGood">알았음<small>${fmtIvl(ivls.goodDays)} · 3 · Space</small></button>
       </div>
     </div>`;
     document.getElementById("btnEdit").onclick = openEditModal;
@@ -1951,7 +2017,8 @@ function suspendCurrentCard(){
   if (!c) return;
   getCardState(c.id).suspended = true;
   touchCard(c.id);
-  toast("카드를 통째로 컷(정지)했습니다");
+  quiz.cleared.add(c.id);
+  toast("카드 컷");
   advanceQuiz();
 }
 
@@ -1966,6 +2033,7 @@ function answerCard(rating){
     quiz.queue.push(c.id);
   } else {
     quiz.stats.ok += 1;
+    quiz.cleared.add(c.id);
   }
   advanceQuiz();
 }
@@ -1983,12 +2051,18 @@ function renderQuizDone(app, dock){
   const hasNextSec = quiz.secIdx >= 0 && lec && quiz.secIdx + 1 < lec.sections.length;
   const wrongCards = quiz.wrongIds.map(id => CARD_MAP[id]?.card).filter(c => c && isCardActive(c));
   app.innerHTML = `<div class="done-box">
-    <h2>🎉 완료!</h2>
-    <p>${esc(quiz.title)}<br>통과 ${quiz.stats.ok} · 다시 ${quiz.stats.again} · 1탭 컷 ${quiz.stats.cuts}항목</p>
+    <div class="done-ttl">${esc(quiz.title)}</div>
+    <h2>완료</h2>
+    <div class="done-stats">
+      <div><b>${quiz.total || 0}</b><span>카드</span></div>
+      <div class="ok"><b>${quiz.stats.ok}</b><span>통과</span></div>
+      <div class="no"><b>${quiz.stats.again}</b><span>다시</span></div>
+      <div><b>${quiz.stats.cuts}</b><span>항목 컷</span></div>
+    </div>
     <div class="done-acts">
-      ${hasNextSec ? `<button class="btn primary full" id="doneNextSec">${lec.noNote ? "⚡ 다음 세트 바로 풀기 →" : "📖 다음 섹션 정리본 보기 →"}</button>` : ""}
-      ${wrongCards.length ? `<button class="btn danger full" id="doneRetryWrong">🔁 방금 틀린 ${wrongCards.length}장 한 번 더</button>` : ""}
-      <button class="btn full" id="doneHome">목차로 돌아가기</button>
+      ${hasNextSec ? `<button class="btn primary full" id="doneNextSec">${lec.noNote ? "다음 세트 →" : "다음 섹션 정리본 →"}</button>` : ""}
+      ${wrongCards.length ? `<button class="btn danger full" id="doneRetryWrong">틀린 ${wrongCards.length}장 다시</button>` : ""}
+      <button class="btn full" id="doneHome">목차</button>
     </div>
   </div>`;
   dock.style.display = "none";
