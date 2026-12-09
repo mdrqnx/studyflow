@@ -415,6 +415,8 @@ b,strong{font-weight:600}
 .sc-prof{font-size:12px;padding:3px 8px;border-radius:7px;background:var(--surface);color:var(--ink2);font-variant-numeric:tabular-nums}
 .sc-prof b{color:var(--ink)}
 .sc-prof.est{border:1px dashed var(--line)}
+.sc-units{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:5px;font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.sc-units b{color:var(--ink);font-weight:600}
 .sc-need{font-size:13px;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--blue-bg);color:var(--blue-ink);font-variant-numeric:tabular-nums}
 .sc-foot{font-size:11.5px;color:var(--faint);margin-top:18px;line-height:1.5}
 .sc-empty{padding:40px 0;text-align:center;color:var(--muted);font-size:14px}
@@ -1159,7 +1161,9 @@ function profChips(p){
     const unit = byQ ? `${x.est ? "~" : ""}${n}문항` : `${n}교시`;
     const per = byQ && n ? ` · 문항당 ${f2(p.weight / tot)}` : "";
     return `<span class="sc-prof ${x.est || !byQ ? "est" : ""}"><b>${esc(x.name)}</b> ${unit} · ${Math.round(share * 100)}% · <b>${f2(w)}점</b>${per}</span>`;
-  }).join("") + `</div>`;
+  }).join("") + `</div>` + (byQ ? p.profs.filter(x => x.units && x.units.length).map(x =>
+    `<div class="sc-units"><b>${esc(x.name)}</b>` + x.units.map(u =>
+      `<span class="sc-unit">${esc(u.name)} ${x.est ? "~" : ""}${u.q} · ${f2(p.weight * u.q / tot)}점</span>`).join("") + `</div>`).join("") : "");
 }
 
 function renderScore(app){
