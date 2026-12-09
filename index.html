@@ -38,7 +38,7 @@ b,strong{font-weight:600}
 .subj-tab.on{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
 .overview-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:12px;box-shadow:var(--shadow)}
 .ov-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
-.ov-title{font-size:14px;font-weight:600;color:var(--ink)}
+.ov-title{font-size:13px;font-weight:600;color:var(--muted);display:flex;align-items:baseline}
 .ov-sub{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 .ov-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 .ov-legend span{display:inline-flex;align-items:center;gap:4px}
@@ -79,23 +79,32 @@ b,strong{font-weight:600}
 .lec-select{padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:500;color:var(--ink);max-width:210px}
 
 /* Quick action cards */
-.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
 .qbtn{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 12px;text-align:left;box-shadow:var(--shadow);transition:transform .08s}
 .qbtn:active{transform:scale(.98)}
 .qbtn .qt{font-size:12px;color:var(--muted);font-weight:500}
-.qbtn .qn{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.qbtn .qn{font-size:18px;font-weight:700;margin-top:1px;font-variant-numeric:tabular-nums}
 .qbtn.due .qn{color:var(--blue)}
 .qbtn.wrong .qn{color:var(--red)}
 .qbtn.all .qn{color:var(--ink)}
 
+.qbtn.zero{opacity:.55}
+.qbtn.browse .qn{color:var(--muted)}
+.ov-title b{font-size:16px;font-weight:700;margin-left:4px}
+.ov-frac{margin-left:8px;font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.list-lbl{font-size:12px;font-weight:600;color:var(--muted);margin:16px 2px 8px}
+.mini-b{font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.mini-b.ok{background:var(--green-bg);color:var(--green)}
+.btn-sub{margin-left:6px;font-size:.85em;font-weight:500;opacity:.8;font-variant-numeric:tabular-nums}
 /* Section list */
-.sec-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:9px;box-shadow:var(--shadow)}
-.sec-top{display:flex;align-items:flex-start;gap:8px;justify-content:space-between}
-.sec-title{font-weight:600;font-size:15px;line-height:1.4}
-.sec-meta{font-size:12px;color:var(--muted);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums}
+.sec-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:7px;box-shadow:var(--shadow)}
+.sec-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.sec-info{min-width:0;flex:1}
+.sec-title{font-weight:600;font-size:14.5px;line-height:1.4}
+.sec-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-variant-numeric:tabular-nums}
 .sec-bar{height:5px;background:#eef0f3;border-radius:4px;overflow:hidden;margin:9px 0 10px}
 .sec-bar > i{display:block;height:100%;background:var(--green);transition:width .25s}
-.sec-acts{display:flex;gap:8px}
+.sec-acts{display:flex;gap:6px;flex:0 0 auto}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 13px;border-radius:10px;font-size:13px;font-weight:500;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .btn.dark{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
@@ -344,6 +353,9 @@ b,strong{font-weight:600}
 @media (max-width:560px){
   .wrap{padding:10px 10px 120px}
   .q-card{padding:14px}
+  .sec-top{flex-wrap:wrap}
+  .sec-acts{width:100%}
+  .sec-acts .btn{flex:1}
   .q-title{font-size:16.5px}
   .q-line,.j-stmt{font-size:15px}
 }
@@ -355,7 +367,7 @@ b,strong{font-weight:600}
   <div class="brand" id="btnHome">StudyFlow</div>
   <div class="spacer"></div>
   <button class="chip" id="syncBadge" title="클릭해서 동기화">☁ 로컬</button>
-  <button class="chip" id="btnSettings">⚙ 설정</button>
+  <button class="chip" id="btnSettings">설정</button>
 </div>
 
 <div class="wrap" id="app"></div>
@@ -365,14 +377,14 @@ b,strong{font-weight:600}
 <!-- 직접 편집 모달 -->
 <div class="modal-bg" id="edModal">
   <div class="modal" style="max-width:600px">
-    <h3>✏️ 카드 직접 편집</h3>
+    <h3>카드 편집</h3>
     <div id="edCardTitle" style="font-size:12.5px;color:var(--muted);margin-bottom:8px"></div>
     <div id="edHint" style="font-size:12px;color:var(--blue);background:var(--blue-bg);padding:7px 10px;border-radius:8px;margin-bottom:10px"></div>
     <div id="edBody"></div>
     <div class="modal-acts" style="margin-top:8px">
       <button class="btn danger sm" id="edReset" style="margin-right:auto">원본 복원</button>
       <button class="btn" id="edCancel">취소</button>
-      <button class="btn primary" id="edSave">저장 (즉시 반영)</button>
+      <button class="btn primary" id="edSave">저장</button>
     </div>
   </div>
 </div>
@@ -380,18 +392,18 @@ b,strong{font-weight:600}
 <!-- 처방 모달 -->
 <div class="modal-bg" id="rxModal">
   <div class="modal">
-    <h3>🤖 실시간 AI 처방 · 빈칸 이동</h3>
+    <h3>AI 처방</h3>
     <div id="rxCardTitle" style="font-size:12.5px;color:var(--muted);margin-bottom:8px"></div>
-    <input id="rxInput" type="text" placeholder="예: A랑 B 헷갈림 / 이름 안 붙음 / 원리? / 빈칸 위치 이동">
+    <input id="rxInput" type="text" placeholder="A랑 B 헷갈림 · 이름 안 붙음 · 원리? · 빈칸 이동">
     <div class="pills" id="rxPills">
-      <button class="pill" data-q="원리(Base+Delta) 2줄로 압축해줘" style="background:var(--violet-bg);color:var(--violet);border-color:#d0bfff">🟣 원리 (Base+Delta)</button>
-      <button class="pill" data-q="쌩암기 연상 브릿지 만들어줘 (초등학생 기준 소리·그림)" style="background:var(--amber-bg);color:var(--amber);border-color:#ffec99">🟡 연상 (쌩암기)</button>
-      <button class="pill" data-q="헷갈리는 항목들을 한 축으로 구분해줘" style="background:var(--blue-bg);color:var(--blue);border-color:#a5d8ff">🔵 구분 (혼동)</button>
-      <button class="pill" data-q="기존 처방 상자를 초기화/삭제해줘">🗑 처방 지우기</button>
+      <button class="pill" data-q="원리(Base+Delta) 2줄로 압축해줘" style="background:var(--violet-bg);color:var(--violet);border-color:#d0bfff">원리</button>
+      <button class="pill" data-q="쌩암기 연상 브릿지 만들어줘 (초등학생 기준 소리·그림)" style="background:var(--amber-bg);color:var(--amber);border-color:#ffec99">연상</button>
+      <button class="pill" data-q="헷갈리는 항목들을 한 축으로 구분해줘" style="background:var(--blue-bg);color:var(--blue);border-color:#a5d8ff">구분</button>
+      <button class="pill" data-q="기존 처방 상자를 초기화/삭제해줘">처방 지우기</button>
     </div>
     <div class="modal-acts">
       <button class="btn" id="rxCancel">취소</button>
-      <button class="btn primary" id="rxSubmit">전송 (백그라운드 처리)</button>
+      <button class="btn primary" id="rxSubmit">전송</button>
     </div>
   </div>
 </div>
@@ -399,15 +411,12 @@ b,strong{font-weight:600}
 <!-- 설정 모달 -->
 <div class="modal-bg" id="cfgModal">
   <div class="modal">
-    <h3>⚙ 동기화 · 학습 설정</h3>
-    <label style="font-size:12px;font-weight:500;color:var(--muted)">GitHub Gist 토큰 (gist 권한만 · 이 기기 브라우저에만 저장)</label>
+    <h3>설정</h3>
+    <label style="font-size:12px;font-weight:500;color:var(--muted)">Gist 토큰 · 이 기기에만 저장</label>
     <input id="cfgToken" type="password" placeholder="ghp_...">
-    <label style="font-size:12px;font-weight:500;color:var(--muted)">시험일 (최대 복습 간격 상한 · 선택)</label>
-    <input id="cfgExam" type="text" placeholder="YYYY-MM-DD (예: 2026-12-07)">
-    <div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.5">
-      • 토큰을 넣으면 PC·아이패드·폰 간 진도·1탭 컷·AI 처방이 Private Gist로 자동 동기화됩니다.<br>
-      • PC에서 <code>python -X utf8 tools/rx-daemon.py</code>를 켜두면 모바일에서 보낸 처방도 ~15초 뒤 실시간 반영됩니다.
-    </div>
+    <label style="font-size:12px;font-weight:500;color:var(--muted)">시험일 · 복습 간격 상한</label>
+    <input id="cfgExam" type="text" placeholder="YYYY-MM-DD">
+    <div style="font-size:11.5px;color:var(--muted);margin-bottom:12px">처방 데몬 <code>tools/rx-daemon.py</code></div>
     <div class="modal-acts">
       <button class="btn danger sm" id="cfgUnsuspend" style="margin-right:auto">정지 카드 복원</button>
       <button class="btn" id="cfgCancel">닫기</button>
@@ -460,7 +469,7 @@ let rxPollTimer = null;
     cfg.token = decodeURIComponent(m[1]);
     saveCfg();
     history.replaceState(null, "", location.pathname + location.search);
-    toast("GitHub 토큰이 자동 저장되었습니다");
+    toast("토큰 저장됨");
   }
 })();
 
@@ -931,7 +940,7 @@ async function autoBootstrapSync(){
         if (d.token) {
           cfg.token = d.token;
           saveCfg();
-          toast("☁ 기기 간 자동 동기화 연결됨");
+          toast("동기화 연결됨");
         }
       }
     } catch {}
@@ -1036,16 +1045,15 @@ function shortLecTitle(lec){
 function renderHome(app){
   if (!DATA.lectures || !DATA.lectures.length) {
     app.innerHTML = `<div class="done-box" style="margin-top:24px">
-      <h2>🔐 StudyFlow 잠금</h2>
-      <p style="line-height:1.6">강의 데이터는 개인 Private Gist에만 저장되어 있습니다.<br><b>gist</b> 토큰을 한 번 입력하면 PC·아이패드·폰이 자동 동기화됩니다.</p>
+      <h2>StudyFlow</h2>
       <div style="max-width:340px;margin:0 auto">
-        <input id="loginTok" type="password" placeholder="ghp_... 토큰 붙여넣기" style="width:100%;padding:11px 12px;border:1px solid #ced4da;border-radius:10px;font-size:14px;margin-bottom:10px">
-        <button class="btn primary full" id="loginBtn">로그인 · 강의 불러오기</button>
+        <input id="loginTok" type="password" placeholder="Gist 토큰 ghp_…" style="width:100%;padding:11px 12px;border:1px solid #ced4da;border-radius:10px;font-size:14px;margin-bottom:10px">
+        <button class="btn primary full" id="loginBtn">로그인</button>
       </div>
     </div>`;
     const go = () => {
       const t = document.getElementById("loginTok").value.trim();
-      if (!t) { toast("토큰을 입력하세요"); return; }
+      if (!t) { toast("토큰 없음"); return; }
       cfg.token = t;
       saveCfg();
       pullSync(false);
@@ -1084,8 +1092,8 @@ function renderHome(app){
 
   html += `<div class="overview-card">
     <div class="ov-top">
-      <div class="ov-title">1회독 진행 ${allSt.seen}/${allSt.total}장 (${allSt.seenPct}%)</div>
-      <div class="ov-sub">${allSt.tomorrow ? `📅 내일 예정 +${allSt.tomorrow}장` : "📅 내일 예정 없음"}</div>
+      <div class="ov-title">1회독 <b>${allSt.seenPct}%</b><span class="ov-frac">${allSt.seen} / ${allSt.total}</span></div>
+      ${allSt.tomorrow ? `<div class="ov-sub">내일 +${allSt.tomorrow}</div>` : ""}
     </div>
     ${renderStackedBar(allSt, "lg")}
     <div class="ov-legend">
@@ -1097,8 +1105,8 @@ function renderHome(app){
 
   html += orderSegHtml();
   html += `<div class="hero-grid">
-    <button class="qbtn due" id="allDue"><div class="qt">🔥 지금 복습할 카드</div><div class="qn">${allDue.length}장</div></button>
-    <button class="qbtn wrong" id="allWrong"><div class="qt">🌙 오늘 틀린 것 (5분 리프레시)</div><div class="qn">${allWrong.length}장</div></button>
+    <button class="qbtn due ${allDue.length ? "" : "zero"}" id="allDue"><div class="qt">복습</div><div class="qn">${allDue.length}</div></button>
+    <button class="qbtn wrong ${allWrong.length ? "" : "zero"}" id="allWrong"><div class="qt">오늘 틀린 것</div><div class="qn">${allWrong.length}</div></button>
   </div>`;
 
   // 교수별로 그룹화 (등장 순서 유지)
@@ -1132,21 +1140,21 @@ function renderHome(app){
       const st = calcCardStats(l.cards);
       let pills = "";
       if (st.due === 0 && st.fresh === 0 && st.total > 0) {
-        pills = `<span class="lp done">✓ 완료</span>`;
+        pills = `<span class="lp done">완료</span>`;
       } else {
         if (st.due > 0) pills += `<span class="lp due">복습 ${st.due}</span>`;
         if (st.fresh > 0) pills += `<span class="lp fresh">신규 ${st.fresh}</span>`;
       }
       html += `<button class="lec-card" data-open-lec="${l.id}">
         <div class="lec-top">
-          <span class="lec-num">${esc(l.unit)}강</span>
+          <span class="lec-num">${esc(l.unit)}</span>
           <span class="lec-pills">${pills}</span>
         </div>
         <div class="lec-title">${esc(shortLecTitle(l))}</div>
         ${renderStackedBar(st, "sm")}
         <div class="lec-sub">
-          <span>통과 ${st.safe}/${st.total}장</span>
-          <span>${st.tomorrow ? `<span class="lec-tmrw">내일 +${st.tomorrow}</span>` : (l.noNote ? "기출 전용" : `${l.sections.length}섹션`)}</span>
+          <span>통과 ${st.safe} / ${st.total}</span>
+          <span>${st.tomorrow ? `<span class="lec-tmrw">내일 +${st.tomorrow}</span>` : (l.noNote ? "기출" : `${l.sections.length}섹션`)}</span>
         </div>
       </button>`;
     });
@@ -1188,10 +1196,10 @@ function renderLecture(app){
   const lecSt = calcCardStats(lec.cards);
 
   let html = `<div class="lec-hdr">
-    <button class="btn sm" id="lecBack">← 전체 강의</button>
+    <button class="btn sm ghost" id="lecBack">← 홈</button>
     <div class="lec-hdr-info">
       <div style="font-size:18px;font-weight:700;line-height:1.35">${esc(lec.title)}</div>
-      <div style="font-size:12px;color:var(--muted)">${esc(lec.subtitle)} · 1회독 ${lecSt.seen}/${lecSt.total}장 (${lecSt.seenPct}%)</div>
+      <div style="font-size:12px;color:var(--muted)">${lec.subtitle ? esc(lec.subtitle) + " · " : ""}1회독 ${lecSt.seenPct}% · ${lecSt.seen} / ${lecSt.total}</div>
     </div>
     <select class="lec-select" id="lecJump">` + DATA.lectures.map(l =>
       `<option value="${l.id}" ${l.id === lec.id ? "selected" : ""}>${esc(l.unit)} · ${esc(shortLecTitle(l))}</option>`
@@ -1204,19 +1212,19 @@ function renderLecture(app){
       <span><i class="dot-c safe"></i>통과 ${lecSt.safe}</span>
       <span><i class="dot-c due"></i>복습 ${lecSt.due}</span>
       <span><i class="dot-c fresh"></i>신규 ${lecSt.fresh}</span>
-      ${lecSt.tomorrow ? `<span style="margin-left:auto;color:#d9480f">📅 내일 +${lecSt.tomorrow}</span>` : ""}
+      ${lecSt.tomorrow ? `<span style="margin-left:auto;color:#d9480f">내일 +${lecSt.tomorrow}</span>` : ""}
     </div>
   </div>`;
 
   html += orderSegHtml();
   html += `<div class="quick-grid">
-    <button class="qbtn due" id="goDue"><div class="qt">🔥 지금 복습</div><div class="qn">${dueCards.length}장</div></button>
-    <button class="qbtn wrong" id="goWrong"><div class="qt">🌙 오늘 틀린 것</div><div class="qn">${wrongCards.length}장</div></button>
-    <button class="qbtn all" id="goAll"><div class="qt">🔀 전체 섞기</div><div class="qn">${activeCards.length}장</div></button>
-  </div>
-  <button class="btn full" id="goBrowse" style="margin:-6px 0 4px">📚 카드 둘러보기 · 답 보며 쭉 훑기 (${lec.cards.length}장)</button>`;
+    <button class="qbtn due ${dueCards.length ? "" : "zero"}" id="goDue"><div class="qt">복습</div><div class="qn">${dueCards.length}</div></button>
+    <button class="qbtn wrong ${wrongCards.length ? "" : "zero"}" id="goWrong"><div class="qt">오늘 틀린 것</div><div class="qn">${wrongCards.length}</div></button>
+    <button class="qbtn all" id="goAll"><div class="qt">전체 섞기</div><div class="qn">${activeCards.length}</div></button>
+    <button class="qbtn browse" id="goBrowse"><div class="qt">둘러보기</div><div class="qn">${lec.cards.length}</div></button>
+  </div>`;
 
-  html += `<div style="font-size:12px;font-weight:500;color:var(--muted);margin:14px 2px 8px">${lec.noNote ? "기출 · 수업 강조 세트 (정리본 없이 바로 문제 풀이)" : "섹션별 마이크로 루프 (정리본 가볍게 훑기 → 바로 퀴즈)"}</div>`;
+  html += `<div class="list-lbl">${lec.noNote ? "세트" : "섹션"}</div>`;
 
   lec.sections.forEach(s => {
     const sCards = lec.cards.filter(c => c.sec === s.idx);
@@ -1230,25 +1238,23 @@ function renderLecture(app){
     const qLbl = qParts.join(" · ");
     html += `<div class="sec-card">
       <div class="sec-top">
-        <div>
+        <div class="sec-info">
           <div class="sec-title">${s.idx + 1}. ${esc(s.title)}</div>
           <div class="sec-meta">
             ${s.pages ? `<span>${esc(s.pages)}</span>` : ""}
-            ${!lec.noNote && isRead ? '<span style="color:var(--green);font-weight:500">✓ 훑음</span>' : ""}
-            <span>통과 ${sSt.safe}/${sSt.total}장</span>
-            ${sSt.due ? `<span style="color:#d9480f;font-weight:500">복습 ${sSt.due}</span>` : ""}
-            ${sSt.fresh ? `<span style="color:var(--blue);font-weight:500">신규 ${sSt.fresh}</span>` : ""}
+            <span>통과 ${sSt.safe} / ${sSt.total}</span>
             ${sSt.tomorrow ? `<span style="color:#d9480f">내일 +${sSt.tomorrow}</span>` : ""}
+            ${!lec.noNote && isRead ? '<span class="mini-b ok">훑음</span>' : ""}
           </div>
         </div>
+        <div class="sec-acts">
+          ${lec.noNote ? "" : `<button class="btn sm soft" data-note="${s.idx}">${s.hasStory ? "해설" : "정리본"}</button>`}
+          ${sRemain.length
+            ? `<button class="btn sm primary" data-quiz="${s.idx}">${lec.noNote ? "풀기" : "퀴즈"}<span class="btn-sub">${qLbl}</span></button>`
+            : `<button class="btn sm" data-quiz-all="${s.idx}" ${sActive.length ? "" : "disabled"}>재연습<span class="btn-sub">${sActive.length}</span></button>`}
+        </div>
       </div>
-      <div style="margin:9px 0 10px">${renderStackedBar(sSt, "sm")}</div>
-      <div class="sec-acts">
-        ${lec.noNote ? "" : `<button class="btn soft" data-note="${s.idx}">${s.hasStory ? "📖 순차 해설" : "📖 정리본 훑기"}</button>`}
-        ${sRemain.length
-          ? `<button class="btn primary ${lec.noNote ? "full" : ""}" data-quiz="${s.idx}">${lec.noNote ? `⚡ 기출 풀기 (${qLbl})` : `⚡ 퀴즈 (${qLbl})`}</button>`
-          : `<button class="btn ${lec.noNote ? "full" : ""}" data-quiz-all="${s.idx}" ${sActive.length ? "" : "disabled"}>✅ 완료 · 전체 재연습 (${sActive.length})</button>`}
-      </div>
+      <div style="margin-top:9px">${renderStackedBar(sSt, "sm")}</div>
     </div>`;
   });
 
@@ -1300,18 +1306,18 @@ function renderNote(app, dock){
   const isStoryView = !!sec.hasStory && tab === "story";
   app.innerHTML = `
     <div class="note-hdr">
-      <button class="btn sm" id="noteBack">← 목차</button>
+      <button class="btn sm ghost" id="noteBack">← 목차</button>
       <div style="font-weight:600;font-size:16px;flex:1">${sec.idx + 1}. ${esc(sec.title)} <span style="color:var(--muted);font-weight:400;font-size:13px">${esc(sec.pages)}</span></div>
       ${tabToggleHtml}
-      <button class="btn sm ${view.tape ? "soft" : ""}" id="btnTape">${view.tape ? "👁 가리기 끄기" : (isStoryView ? "🙈 용어 가리기" : "🙈 파란 칸 가리기")}</button>
+      <button class="btn sm ${view.tape ? "soft" : ""}" id="btnTape">${isStoryView ? "용어 가리기" : "파란 칸 가리기"}</button>
     </div>
     <div class="note-body ${isStoryView ? "story-mode" : ""} ${view.tape ? "tape" : ""}" id="noteBody">${bodyContent}</div>
   `;
 
   dock.innerHTML = `<div class="dock-in">
     <button class="btn primary full" id="noteGoQuiz">${sc.length
-      ? `✅ 이해 완료 → 이 섹션 남은 퀴즈 풀기 (${sc.length}장) →`
-      : `✅ 이 섹션 완료 · 전체 재연습 (${scAll.length}장) →`}</button>
+      ? `퀴즈<span class="btn-sub">${sc.length}</span> →`
+      : `재연습<span class="btn-sub">${scAll.length}</span> →`}</button>
   </div>`;
 
   document.getElementById("noteBack").onclick = () => { view.mode = "lecture"; render(); };
@@ -1400,7 +1406,7 @@ function renderCardStatic(c, revealed){
   const img = imgSrc ? `<div class="q-img"><img src="${imgSrc}" alt="참고 그림" data-zoom="1" loading="lazy"></div>` : "";
   const title = ec.kind === "객관식" ? (ec.stem || ec.title) : ec.title;
   return `<div class="q-title">${esc(title)}</div>${img}<div>${body}</div>${why}${rx}` +
-    (revealed ? (ec.src ? `<div class="q-src">${esc(ec.src)}</div>` : "") : `<div class="br-tap">탭해서 답 보기</div>`);
+    (revealed ? (ec.src ? `<div class="q-src">${esc(ec.src)}</div>` : "") : `<div class="br-tap">탭 → 답</div>`);
 }
 
 function renderBrowse(app){
@@ -1428,12 +1434,12 @@ function renderBrowse(app){
   ];
 
   let html = `<div class="lec-hdr">
-    <button class="btn sm" id="brBack">← 목차</button>
+    <button class="btn sm ghost" id="brBack">← 목차</button>
     <div class="lec-hdr-info">
-      <div style="font-size:17px;font-weight:700;line-height:1.35">📚 ${esc(lec.title)}</div>
-      <div style="font-size:12px;color:var(--muted)">둘러보기는 진도에 기록되지 않습니다</div>
+      <div style="font-size:17px;font-weight:700;line-height:1.35">${esc(lec.title)}</div>
+      <div style="font-size:12px;color:var(--muted)">둘러보기 · 기록 안 됨</div>
     </div>
-    <button class="btn sm ${hide ? "soft" : ""}" id="brHide">${hide ? "👁 답 모두 보기" : "🙈 답 가리기"}</button>
+    <button class="btn sm ${hide ? "soft" : ""}" id="brHide">답 가리기</button>
   </div>
   <div class="br-bar">
     <select class="lec-select" id="brLec">` + DATA.lectures.map(l =>
@@ -1447,7 +1453,7 @@ function renderBrowse(app){
   `</div>`;
 
   if (!cards.length) {
-    html += `<div class="done-box"><p style="margin:0">이 조건에 맞는 카드가 없습니다</p></div>`;
+    html += `<div class="done-box"><p style="margin:0">0장</p></div>`;
   } else {
     let lastSec = null;
     cards.forEach(c => {
@@ -1459,7 +1465,7 @@ function renderBrowse(app){
       const revealed = !hide || browseOpen.has(c.id);
       const susp = !isCardActive(c);
       html += `<div class="q-card br-card ${revealed ? "" : "hidden-ans"} ${susp ? "is-susp" : ""}" data-brc="${esc(c.id)}">
-        <div class="q-kind"><span>${esc(effectiveCard(c).kind)}</span><span>${browseStateBadge(c)}</span></div>
+        <div class="q-kind"><span class="q-srcs">${srcTags(effectiveCard(c).src).map(t => `<span class="src-tag k-${t.k}">${esc(t.t)}</span>`).join("")}</span><span>${browseStateBadge(c)}</span></div>
         ${renderCardStatic(c, revealed)}
       </div>`;
     });
@@ -1493,22 +1499,22 @@ function renderBrowse(app){
 
 function orderSegHtml(){
   const seq = cfg.order === "seq";
-  return `<div class="order-row"><span>문제 순서</span><div class="mode-seg">
-    <button type="button" class="${seq ? "" : "on"}" data-order="shuffle">🔀 섞기</button>
-    <button type="button" class="${seq ? "on" : ""}" data-order="seq">↓ 덱 순서대로</button>
+  return `<div class="order-row"><span>순서</span><div class="mode-seg">
+    <button type="button" class="${seq ? "" : "on"}" data-order="shuffle">섞기</button>
+    <button type="button" class="${seq ? "on" : ""}" data-order="seq">덱 순서</button>
   </div></div>`;
 }
 function bindOrderSeg(app){
   app.querySelectorAll("[data-order]").forEach(b => b.onclick = () => {
     cfg.order = b.dataset.order;
     saveCfg();
-    toast(cfg.order === "seq" ? "덱 순서대로 풉니다" : "순서를 섞어서 풉니다");
+    toast(cfg.order === "seq" ? "덱 순서" : "섞기");
     render();
   });
 }
 
 function startQuiz(title, cards, secIdx, doShuffle, backMode){
-  if (!cards.length) { toast("풀 카드가 없습니다"); return; }
+  if (!cards.length) { toast("카드 0장"); return; }
   const ids = cards.map(c => c.id);
   const ordOf = id => (CARD_MAP[id] ? CARD_MAP[id].ord : 0);
   const q = (doShuffle && cfg.order !== "seq") ? shuffle(ids) : ids.sort((a, b) => ordOf(a) - ordOf(b));
@@ -2002,11 +2008,11 @@ function toggleCutItem(c, slot){
     if (activeItemCount(c) === 0) {
       st.suspended = true;
       touchCard(c.id);
-      toast("모든 항목 컷 → 카드 자동 정지");
+      toast("카드 정지");
       advanceQuiz();
       return;
     }
-    toast("항목 컷 완료 (다시 누르면 복원)");
+    toast("항목 컷");
   }
   touchCard(c.id);
   render();
@@ -2136,9 +2142,9 @@ function materializeCard(c){
 }
 
 function toggleBracesOnInput(el){
-  if (!el) { toast("먼저 글자를 드래그해 선택하세요"); return; }
+  if (!el) { toast("선택 없음"); return; }
   const s = el.selectionStart, e = el.selectionEnd;
-  if (s === e) { toast("빈칸으로 만들 단어를 먼저 드래그로 선택하세요"); el.focus(); return; }
+  if (s === e) { toast("선택 없음"); el.focus(); return; }
   const v = el.value;
   const sel = v.slice(s, e);
   let nv, ns, ne;
@@ -2167,7 +2173,7 @@ function openEditModal(){
   const body = document.getElementById("edBody");
 
   if (mc.kind === "빈칸" || mc.kind === "짝") {
-    hint.innerHTML = `빈칸으로 뚫을 단어만 <b>{{단어}}</b>로 감싸세요. 단어를 드래그한 뒤 아래 <b>[{{선택 빈칸}}]</b>(또는 Ctrl+B)을 누르면 바로 감싸집니다.`;
+    hint.innerHTML = `<b>{{단어}}</b> = 빈칸 · 드래그 후 Ctrl+B`;
     body.innerHTML = `
       <div style="margin-bottom:6px;display:flex;gap:6px">
         <button class="btn sm soft" id="edWrapBtn" type="button">{{선택 영역 빈칸 토글}} (Ctrl+B)</button>
@@ -2184,7 +2190,7 @@ function openEditModal(){
     document.getElementById("edWrapBtn").onclick = () => toggleBracesOnInput(edState.lastInput);
     setTimeout(() => ta.focus(), 40);
   } else if (mc.kind === "표") {
-    hint.innerHTML = `빈칸으로 뚫을 단어만 <b>{{단어}}</b>로 감싸세요. 칸 안에서 단어를 드래그하고 <b>[{{선택 빈칸}}]</b>(또는 Ctrl+B)을 누르세요.`;
+    hint.innerHTML = `<b>{{단어}}</b> = 빈칸 · 드래그 후 Ctrl+B`;
     const th = mc.head.map(h => `<th>${esc(h)}</th>`).join("");
     const trs = mc.rows.map((r, ri) =>
       "<tr>" + r.map((cell, ci) => `<td><input type="text" data-r="${ri}" data-c="${ci}" value="${esc(cell).replace(/"/g,"&quot;")}"></td>`).join("") + "</tr>"
@@ -2203,7 +2209,7 @@ function openEditModal(){
     });
     document.getElementById("edWrapBtn").onclick = () => toggleBracesOnInput(edState.lastInput);
   } else if (mc.kind === "객관식") {
-    hint.textContent = "문두 · 선지 · 해설을 바로 수정하고, 정답 선지의 동그라미 버튼을 눌러 정답을 바꿀 수 있습니다.";
+    hint.textContent = "문두 · 선지 · 해설 · ○ = 정답";
     const optsHtml = mc.choices.map((ch, i) => `
       <div class="ed-jrow" data-mi="${i}">
         <div class="ed-jtop">
@@ -2224,7 +2230,7 @@ function openEditModal(){
       };
     });
   } else {
-    hint.textContent = "○/✗ 버튼을 눌러 참·거짓을 바꾸고, 문장이나 고칠 말을 바로 수정할 수 있습니다.";
+    hint.textContent = "○ / ✗ · 문장 · 고칠 말";
     renderJudgeEditor(body, mc.items);
   }
   document.getElementById("edModal").classList.add("open");
@@ -2291,7 +2297,7 @@ function saveEditModal(){
     const lines = document.getElementById("edLines").value.split("\n").map(x => x.trimEnd()).filter(x => x.trim());
     let n = 0;
     lines.forEach(ln => { CLOZE_RE.lastIndex = 0; while (CLOZE_RE.exec(ln)) n++; });
-    if (n === 0) { toast("빈칸({{...}})이 1개 이상 있어야 합니다 (없애려면 카드 컷을 누르세요)"); return; }
+    if (n === 0) { toast("빈칸 0개"); return; }
     st.custom = { lines, ask: Array.from({ length: n }, (_, i) => i) };
     st.cut = [];
   } else if (edState.kind === "표") {
@@ -2303,7 +2309,7 @@ function saveEditModal(){
     });
     let n = 0;
     rows.forEach(r => r.forEach(cell => { CLOZE_RE.lastIndex = 0; while (CLOZE_RE.exec(cell)) n++; }));
-    if (n === 0) { toast("빈칸({{...}})이 1개 이상 있어야 합니다"); return; }
+    if (n === 0) { toast("빈칸 0개"); return; }
     st.custom = { head: edState.head, rows, ask: Array.from({ length: n }, (_, i) => i) };
     st.cut = [];
   } else if (edState.kind === "객관식") {
@@ -2316,13 +2322,13 @@ function saveEditModal(){
       if (row.querySelector("[data-mans]").classList.contains("is-ok")) ans = choices.length;
       if (ch) { choices.push(ch); sol.push(s); }
     });
-    if (!stem || choices.length < 2) { toast("문두와 선지 2개 이상이 필요합니다"); return; }
+    if (!stem || choices.length < 2) { toast("문두 · 선지 2개 이상"); return; }
     st.custom = { stem, choices, ans: Math.min(ans, choices.length - 1), sol };
     st.cut = [];
     quiz.mcqOrder = choices.map((_, i) => i);
   } else {
     const items = collectJudgeEditor(body);
-    if (!items.length) { toast("문장이 1개 이상 있어야 합니다"); return; }
+    if (!items.length) { toast("문장 0개"); return; }
     st.custom = { items };
     st.cut = [];
     quiz.judgeOrder = items.map((_, i) => i);
@@ -2331,7 +2337,7 @@ function saveEditModal(){
   quiz.choiceGroups = buildChoiceGroups(c);
   quiz.choicePicks = {};
   closeEditModal();
-  toast("✓ 카드 편집 반영 완료");
+  toast("저장됨");
   render();
 }
 
@@ -2345,7 +2351,7 @@ document.getElementById("edReset").onclick = () => {
   touchCard(edState.cardId);
   prepareCardOrder();
   closeEditModal();
-  toast("원본 카드로 복원되었습니다");
+  toast("원본 복원됨");
   render();
 };
 
@@ -2353,7 +2359,7 @@ document.getElementById("edReset").onclick = () => {
 function openRxModal(){
   const c = curQuizCard();
   if (!c) return;
-  if (!cfg.token) { toast("먼저 ⚙ 설정에서 GitHub Gist 토큰을 입력하세요"); openCfgModal(); return; }
+  if (!cfg.token) { toast("토큰 없음"); openCfgModal(); return; }
   document.getElementById("rxCardTitle").textContent = effectiveCard(c).title;
   document.getElementById("rxInput").value = "";
   document.getElementById("rxModal").classList.add("open");
@@ -2365,7 +2371,7 @@ async function submitRx(noteText){
   const c = curQuizCard();
   if (!c) return;
   noteText = (noteText || "").trim();
-  if (!noteText) { toast("처방 내용을 입력하세요"); return; }
+  if (!noteText) { toast("내용 없음"); return; }
   closeRxModal();
   const mc = materializeCard(c);
   const st = getCardState(c.id);
@@ -2381,17 +2387,17 @@ async function submitRx(noteText){
     note: noteText,
     ts: Date.now()
   };
-  toast("🤖 처방 요청 전송 중…");
+  toast("전송 중…");
   try {
     await ghFetch("PATCH", { files: { [fname]: { content: JSON.stringify(payload) } } });
     pendingRxCount += 1;
     setSyncBadge("busy", `☁ 처방 ${pendingRxCount}건 중…`);
-    toast("✓ 전송됨! PC 데몬이 ~15초 뒤 자동 반영합니다");
+    toast("전송됨");
     if (!rxPollTimer) {
       rxPollTimer = setInterval(() => pullSync(true), 5000);
     }
   } catch (e) {
-    toast("✗ 전송 실패: " + e.message);
+    toast("전송 실패: " + e.message);
   }
 }
 
