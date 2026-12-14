@@ -87,6 +87,7 @@ b,strong{font-weight:600}
 .prof-hdr{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .prof-name{font-size:15px;font-weight:700;letter-spacing:-.02em}
 .prof-cnt{font-size:12.5px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+.prof-q{font-size:12px;font-weight:700;color:var(--ink,#333);background:var(--line,#eee);border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
 .prof-acts{margin-left:auto;display:flex;gap:2px}
 .row{display:flex;align-items:center;gap:14px;width:100%;padding:13px 4px;border-bottom:1px solid var(--line2);text-align:left;transition:background .12s}
 @media (hover:hover) and (pointer:fine){button.row:hover{background:var(--surface)}}
@@ -1130,6 +1131,25 @@ function shortLecTitle(lec){
 }
 
 
+// 섹션 머리줄 「우란숙 (조직)」 → 다가올 회차의 그 교수 추정 문항 수
+function profExpectQ(prof){
+  const S = DATA.scores; if (!S || !S.subjects) return null;
+  const m = String(prof).match(/^(\S+)\s*(?:\((.+?)\))?/); if (!m) return null;
+  const name = m[1], tag = m[2] || "";
+  const areaByTag = { "해부": "gross", "조직": "histo", "발생": "embryo" };
+  const want = areaByTag[tag];
+  for (const sub of S.subjects) {
+    const r = (sub.rounds || []).find(r => r.parts.some(p => p.score == null && p.profs));
+    if (!r) continue;
+    for (const p of r.parts) {
+      if (p.score != null || !p.profs || (want && p.area !== want)) continue;
+      const pf = p.profs.find(x => x.name === name);
+      if (pf) return { q: pf.q, est: !!pf.est };
+    }
+  }
+  return null;
+}
+
 // ── 점수 · 배점 · 목표 (docs/course/score-plan.json → DATA.scores) ──
 const LS_SCORE = "studyflow_score_v1";
 let scoreUI = (() => { try { return JSON.parse(localStorage.getItem(LS_SCORE) || "{}"); } catch { return {}; } })();
@@ -1333,6 +1353,7 @@ function renderHome(app){
       <div class="prof-hdr">
         <span class="prof-name">${esc(g.prof)}</span>
         <span class="prof-cnt">${g.lectures.length}강 · ${gSt.seenPct}%</span>
+        ${(eq => eq ? `<span class="prof-q">${eq.est ? "~" : ""}${eq.q}문항</span>` : "")(profExpectQ(g.prof))}
         <span class="prof-acts">
           ${gDue.length ? `<button class="btn sm ghost" data-pdue="${gi}" style="color:var(--amber-ink)">복습 ${gDue.length}</button>` : ""}
           <button class="btn sm ghost" data-pall="${gi}">섞어 풀기</button>
