@@ -1393,7 +1393,7 @@ function renderHome(app){
     render();
   });
   document.getElementById("allDue").onclick = () => startQuiz("지금 복습", allDue, -1, true, "home");
-  document.getElementById("allWrong").onclick = () => startQuiz("오늘 틀린 것", allWrong, -1, true, "home");
+  document.getElementById("allWrong").onclick = () => startQuiz("오늘 틀린 것", allWrong, -1, true, "home", true);
   app.querySelectorAll("[data-open-lec]").forEach(b => b.onclick = () => {
     view.lecId = b.dataset.openLec;
     view.mode = "lecture";
@@ -1484,7 +1484,7 @@ function renderLecture(app){
   document.getElementById("lecBack").onclick = () => { view.mode = "home"; render(); };
   document.getElementById("lecJump").onchange = e => { view.lecId = e.target.value; window.scrollTo(0, 0); render(); };
   document.getElementById("goDue").onclick = () => startQuiz(`${lec.unit} 복습`, dueCards, -1, true, "lecture");
-  document.getElementById("goWrong").onclick = () => startQuiz(`${lec.unit} 오늘 틀린 것`, wrongCards, -1, true, "lecture");
+  document.getElementById("goWrong").onclick = () => startQuiz(`${lec.unit} 오늘 틀린 것`, wrongCards, -1, true, "lecture", true);
   document.getElementById("goAll").onclick = () => startQuiz(`${lec.unit} 전체 섞기`, activeCards, -1, true, "lecture");
   document.getElementById("goBrowse").onclick = () => openBrowse(lec.id);
   document.getElementById("goSeq").onclick = () => seqRemain.length
@@ -1746,13 +1746,24 @@ function pickNextQuizCard(){
   quiz.curIsRetry = false;
 }
 
-function startQuiz(title, cards, secIdx, doShuffle, backMode){
+function startQuiz(title, cards, secIdx, doShuffle, backMode, keepLearning){
   if (!cards.length) { toast("카드 0장"); return; }
   const ids = cards.map(c => c.id);
   const ordOf = id => (CARD_MAP[id] ? CARD_MAP[id].ord : 0);
   const secOf = id => (CARD_MAP[id] && CARD_MAP[id].lec === CARD_MAP[ids[0]].lec ? CARD_MAP[id].card.sec : 0);
-  const q = doShuffle ? shuffle(ids) : ids.sort((a, b) => (secOf(a) - secOf(b)) || (ordOf(a) - ordOf(b)));
-  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, total: q.length, cleared: new Set(), idx: 0, retryQueue: [], curId: null, curIsRetry: false, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
+  const sorted = doShuffle ? shuffle(ids) : ids.sort((a, b) => (secOf(a) - secOf(b)) || (ordOf(a) - ordOf(b)));
+  // 덱을 다시 열어도 '다시' 누른 지 10분 안 된 카드는 맨앞에 두지 않는다 — 남은 시간만큼 retryQueue에서 기다린다
+  // (홈에 다녀오면 세션 retryQueue가 사라져 learn-ahead 카드가 원래 순서 자리, 곧 맨앞에 섞여 들어왔다)
+  // '틀린 것 다시'처럼 일부러 그 카드를 부르는 경로는 keepLearning=true로 바로 낸다
+  const now = Date.now();
+  const retryQueue = [];
+  const q = keepLearning ? sorted : sorted.filter(id => {
+    const st = peekCardState(id);
+    if (st.reps > 0 && st.ivl === 0 && st.due > now) { retryQueue.push({ id, dueAt: st.due }); return false; }
+    return true;
+  });
+  retryQueue.sort((a, b) => a.dueAt - b.dueAt);
+  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, total: sorted.length, cleared: new Set(), idx: 0, retryQueue, curId: null, curIsRetry: false, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
   pickNextQuizCard();
   prepareCardOrder();
   view.mode = "quiz";
@@ -2318,7 +2329,7 @@ function renderQuizDone(app, dock){
       openNote(nsi);
     }
   };
-  if (wrongCards.length) document.getElementById("doneRetryWrong").onclick = () => startQuiz("방금 틀린 카드", wrongCards, -1, true, quiz.backMode);
+  if (wrongCards.length) document.getElementById("doneRetryWrong").onclick = () => startQuiz("방금 틀린 카드", wrongCards, -1, true, quiz.backMode, true);
   document.getElementById("doneHome").onclick = () => { view.mode = quiz.backMode || "lecture"; render(); };
 }
 
