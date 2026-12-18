@@ -258,11 +258,12 @@ b,strong{font-weight:600}
 .choice-bank{margin-top:22px}
 .cb-hdr{font-size:12px;font-weight:600;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .cb-hdr span + span{font-weight:500;color:var(--faint)}
-.cb-groups{display:flex;flex-direction:column;gap:16px}
-.cb-group{display:flex;align-items:flex-start;gap:10px}
-.cb-gnum{flex:0 0 auto;min-width:22px;padding-top:5px;font-size:18px;line-height:1;font-weight:600;color:var(--blue-ink);text-align:center}
+.cb-groups{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));gap:12px}
+@media (max-width:560px){.cb-groups{gap:8px}.cb-groups.many{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}.cb-chip{font-size:13px;padding:7px 8px}}
+.cb-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cb-gnum{flex:0 0 auto;padding-bottom:2px;font-size:18px;line-height:1;font-weight:600;color:var(--blue-ink);text-align:left}
 .cb-list{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
-.cb-chip{display:flex;align-items:center;width:100%;text-align:left;padding:6px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--ink);transition:border-color .12s,background .12s,transform .06s}
+.cb-chip{display:flex;align-items:center;width:100%;text-align:left;overflow-wrap:anywhere;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--ink);transition:border-color .12s,background .12s,transform .06s}
 @media (hover:hover) and (pointer:fine){.cb-chip:hover{border-color:#c5ccd3}}
 .cb-chip:active{transform:scale(.97)}
 .cb-chip.picked{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -2055,7 +2056,7 @@ function renderQuiz(app, dock){
       const optSpan = optLens.length === 1 ? `각 ${optLens[0]}지선다` : `각 ${Math.min(...optLens)}~${Math.max(...optLens)}지선다`;
       choiceHtml = `<div class="choice-bank">
         <div class="cb-hdr"><span>보기</span><span>${optSpan}</span></div>
-        <div class="cb-groups">` + groups.map(g => {
+        <div class="cb-groups${groups.length >= 4 ? " many" : ""}" style="--cols:${groups.length}">` + groups.map(g => {
           const pickedOi = picks[g.slot];
           const numLbl = NUMS[g.visIdx] || String(g.visIdx + 1);
           return `<div class="cb-group">
