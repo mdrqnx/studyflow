@@ -202,7 +202,7 @@ b,strong{font-weight:600}
 .img-zoom-bg{position:fixed;inset:0;background:rgba(17,20,24,.86);z-index:120;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .img-zoom-bg img{max-width:96vw;max-height:92vh;border-radius:10px;background:#fff;padding:6px;object-fit:contain}
 .q-line{margin:8px 0;font-size:16px;line-height:1.75}
-.q-blank{color:var(--blue-ink);font-weight:600;padding:1px 6px;border-radius:6px;background:var(--blue-bg);font-variant-numeric:tabular-nums}
+.q-blank{color:var(--blue-ink);font-weight:600;font-size:1.12em;line-height:1;padding:2px 7px;border-radius:6px;background:var(--blue-bg);font-variant-numeric:tabular-nums}
 .q-ans{display:inline-flex;align-items:center;gap:4px;color:var(--blue-ink);font-weight:600;background:var(--blue-bg);padding:1px 7px;border-radius:6px;margin:0 1px}
 .q-ans.is-cut{background:var(--surface2);color:var(--faint);text-decoration:line-through;font-weight:400}
 .cut-x{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:600;color:var(--faint);margin-left:1px;vertical-align:middle;transition:background .12s,color .12s}
@@ -258,11 +258,11 @@ b,strong{font-weight:600}
 .choice-bank{margin-top:22px}
 .cb-hdr{font-size:12px;font-weight:600;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 .cb-hdr span + span{font-weight:500;color:var(--faint)}
-.cb-groups{display:flex;flex-direction:column;gap:10px}
+.cb-groups{display:flex;flex-direction:column;gap:16px}
 .cb-group{display:flex;align-items:flex-start;gap:10px}
-.cb-gnum{flex:0 0 auto;min-width:20px;padding-top:6px;font-size:14px;font-weight:600;color:var(--blue-ink);text-align:center}
-.cb-list{display:flex;flex-wrap:wrap;gap:6px;flex:1}
-.cb-chip{display:inline-flex;align-items:center;padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--ink);transition:border-color .12s,background .12s,transform .06s}
+.cb-gnum{flex:0 0 auto;min-width:22px;padding-top:5px;font-size:18px;line-height:1;font-weight:600;color:var(--blue-ink);text-align:center}
+.cb-list{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.cb-chip{display:flex;align-items:center;width:100%;text-align:left;padding:6px 12px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--ink);transition:border-color .12s,background .12s,transform .06s}
 @media (hover:hover) and (pointer:fine){.cb-chip:hover{border-color:#c5ccd3}}
 .cb-chip:active{transform:scale(.97)}
 .cb-chip.picked{background:var(--ink);border-color:var(--ink);color:#fff}
@@ -1089,7 +1089,7 @@ function renderClozeText(text, counter, askMap, cutSet, revealed){
         out += `<span class="q-ans">${esc(m[1])}<button class="cut-x" data-cut="${slot}" title="이 빈칸 컷">×</button></span>`;
       } else {
         const num = NUMS[counter.vis++] || String(counter.vis);
-        out += `<span class="q-blank">( ${num} )</span>`;
+        out += `<span class="q-blank">${num}</span>`;
       }
     }
     pos = m.index + m[0].length;
