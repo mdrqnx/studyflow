@@ -1391,7 +1391,6 @@ function renderHome(app){
     view.subj = b.dataset.subj;
     render();
   });
-  bindOrderSeg(app);
   document.getElementById("allDue").onclick = () => startQuiz("지금 복습", allDue, -1, true, "home");
   document.getElementById("allWrong").onclick = () => startQuiz("오늘 틀린 것", allWrong, -1, true, "home");
   app.querySelectorAll("[data-open-lec]").forEach(b => b.onclick = () => {
@@ -1417,6 +1416,8 @@ function renderLecture(app){
   const wrongCards = lec.cards.filter(isTodayWrong);
   const activeCards = lec.cards.filter(isCardActive);
   const lecSt = calcCardStats(lec.cards);
+  const seqRemain = activeCards.filter(isStudyable);
+  const seqLbl = [lecSt.due ? `복습 ${lecSt.due}` : "", lecSt.fresh ? `신규 ${lecSt.fresh}` : ""].filter(Boolean).join(" · ") || seqRemain.length;
 
   let html = `<div class="lec-hdr">
     <button class="btn sm ghost" id="lecBack">← 홈</button>
@@ -1442,7 +1443,9 @@ function renderLecture(app){
     <button class="act" id="goAll"><span class="k">전체 섞기</span><span class="v">${activeCards.length}</span></button>
     <button class="act" id="goBrowse"><span class="k">둘러보기</span><span class="v">${lec.cards.length}</span></button>
   </div>
-  <div class="list-hdr"><span class="list-lbl">${lec.noNote ? "세트" : "섹션"}</span>${orderSegHtml()}</div>`;
+  <div class="list-hdr"><span class="list-lbl">${lec.noNote ? "세트" : "섹션"}</span>${seqRemain.length
+    ? `<button class="btn sm primary" id="goSeq">1번부터 차례로<span class="btn-sub">${seqLbl}</span></button>`
+    : `<button class="btn sm" id="goSeq" ${activeCards.length ? "" : "disabled"}>1번부터 차례로 재연습<span class="btn-sub">${activeCards.length}</span></button>`}</div>`;
 
   lec.sections.forEach(s => {
     const sCards = lec.cards.filter(c => c.sec === s.idx);
@@ -1483,7 +1486,9 @@ function renderLecture(app){
   document.getElementById("goWrong").onclick = () => startQuiz(`${lec.unit} 오늘 틀린 것`, wrongCards, -1, true, "lecture");
   document.getElementById("goAll").onclick = () => startQuiz(`${lec.unit} 전체 섞기`, activeCards, -1, true, "lecture");
   document.getElementById("goBrowse").onclick = () => openBrowse(lec.id);
-  bindOrderSeg(app);
+  document.getElementById("goSeq").onclick = () => seqRemain.length
+    ? startQuiz(`${lec.unit} 1번부터 차례로`, seqRemain, -1, false, "lecture")
+    : startQuiz(`${lec.unit} 1번부터 차례로 (재연습)`, activeCards, -1, false, "lecture");
   app.querySelectorAll("[data-note]").forEach(b => b.onclick = () => openNote(Number(b.dataset.note)));
   app.querySelectorAll("[data-quiz]").forEach(b => b.onclick = () => {
     const si = Number(b.dataset.quiz);
@@ -1713,22 +1718,6 @@ function renderBrowse(app){
   });
 }
 
-function orderSegHtml(){
-  const seq = cfg.order === "seq";
-  return `<div class="order-row"><div class="mode-seg">
-    <button type="button" class="${seq ? "" : "on"}" data-order="shuffle">섞기</button>
-    <button type="button" class="${seq ? "on" : ""}" data-order="seq">덱 순서</button>
-  </div></div>`;
-}
-function bindOrderSeg(app){
-  app.querySelectorAll("[data-order]").forEach(b => b.onclick = () => {
-    cfg.order = b.dataset.order;
-    saveCfg();
-    toast(cfg.order === "seq" ? "덱 순서" : "섞기");
-    render();
-  });
-}
-
 function pickNextQuizCard(){
   if (!quiz) return;
   const now = Date.now();
@@ -1760,7 +1749,8 @@ function startQuiz(title, cards, secIdx, doShuffle, backMode){
   if (!cards.length) { toast("카드 0장"); return; }
   const ids = cards.map(c => c.id);
   const ordOf = id => (CARD_MAP[id] ? CARD_MAP[id].ord : 0);
-  const q = (doShuffle && cfg.order !== "seq") ? shuffle(ids) : ids.sort((a, b) => ordOf(a) - ordOf(b));
+  const secOf = id => (CARD_MAP[id] && CARD_MAP[id].lec === CARD_MAP[ids[0]].lec ? CARD_MAP[id].card.sec : 0);
+  const q = doShuffle ? shuffle(ids) : ids.sort((a, b) => (secOf(a) - secOf(b)) || (ordOf(a) - ordOf(b)));
   quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, total: q.length, cleared: new Set(), idx: 0, retryQueue: [], curId: null, curIsRetry: false, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
   pickNextQuizCard();
   prepareCardOrder();
