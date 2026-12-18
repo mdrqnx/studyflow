@@ -368,6 +368,10 @@ b,strong{font-weight:600}
 .br-card .cut-x,.br-card .j-cut{display:none}
 .br-card.hidden-ans{cursor:pointer}
 .br-card.is-susp{opacity:.5}
+.br-cut{margin-left:10px;padding:2px 9px;border-radius:7px;font-size:12px;font-weight:600;color:var(--faint);vertical-align:baseline;transition:background .12s,color .12s}
+@media (hover:hover) and (pointer:fine){.br-cut:hover{background:var(--red-bg);color:var(--red)}}
+.br-cut.restore{color:var(--blue)}
+@media (hover:hover) and (pointer:fine){.br-cut.restore:hover{background:var(--surface2);color:var(--blue)}}
 .br-st{font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .br-st + .br-st::before{content:"·";margin:0 6px;color:var(--faint);font-weight:400}
 .br-st.fresh{color:var(--blue)}
@@ -1687,7 +1691,7 @@ function renderBrowse(app){
       const revealed = !hide || browseOpen.has(c.id);
       const susp = !isCardActive(c);
       html += `<div class="br-card ${revealed ? "" : "hidden-ans"} ${susp ? "is-susp" : ""}" data-brc="${esc(c.id)}">
-        <div class="q-kind"><span class="q-srcs">${srcTags(effectiveCard(c).src).map(t => `<span class="src-tag k-${t.k}">${esc(t.t)}</span>`).join("")}</span><span>${browseStateBadge(c)}</span></div>
+        <div class="q-kind"><span class="q-srcs">${srcTags(effectiveCard(c).src).map(t => `<span class="src-tag k-${t.k}">${esc(t.t)}</span>`).join("")}</span><span>${browseStateBadge(c)}<button type="button" class="br-cut ${susp ? "restore" : ""}" data-brcut="${esc(c.id)}" title="${susp ? "이 카드 복원" : "이 카드 컷(정지)"}">${susp ? "복원" : "컷"}</button></span></div>
         ${renderCardStatic(c, revealed)}
       </div>`;
     });
@@ -1700,6 +1704,17 @@ function renderBrowse(app){
   const secEl = document.getElementById("brSec");
   if (secEl) secEl.onchange = e => { view.brSec = Number(e.target.value); window.scrollTo(0, 0); render(); };
   app.querySelectorAll("[data-brf]").forEach(b => b.onclick = () => { view.brFilter = b.dataset.brf; window.scrollTo(0, 0); render(); });
+  app.querySelectorAll("[data-brcut]").forEach(btn => btn.onclick = e => {
+    e.stopPropagation();
+    const id = btn.dataset.brcut;
+    const st = getCardState(id);
+    if (st.suspended || !isCardActive(CARD_MAP[id].card)) { st.suspended = false; st.cut = []; toast("카드 복원"); }
+    else { st.suspended = true; toast("카드 컷"); }
+    touchCard(id);
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+  });
   app.querySelectorAll("[data-brc]").forEach(el => el.onclick = e => {
     const img = e.target.closest("img[data-zoom]");
     if (img) {
