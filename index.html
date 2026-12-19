@@ -1249,10 +1249,7 @@ function renderScore(app){
     const diffTxt = diff >= 0 ? `+${f1(diff)} 여유` : `−${f1(-diff)} 부족`;
     const eqHtml = bonusApplied
       ? `확정 <b>${f1(m.got)}</b> + ${esc(remName)} 예상 <b>${f1(m.proj)}</b> + ${bLbl} <b>${m.bonus}</b> = <b class="${okCls}">최종 ${f1(final)}점</b> <span class="sc-sub">(목표 ${cur.target})</span>`
-      : `확정 <b>${f1(m.got)}</b> + ${esc(remName)} 예상 <b>${f1(m.proj)}</b> = <b class="${okCls}">${f1(total)}점</b> <span class="sc-sub">(시험 ${cur.bonusGate} 초과 시 ${bLbl} +${m.bonus})</span>`;
-    const subParts = [];
-    if (cur.bonusNote) subParts.push(esc(cur.bonusNote));
-    if (m.need > 0) subParts.push(`시험 총점 ${f1(m.examGoal)}점 넘으면 목표 ${cur.target}점${m.needPct > 100 ? " (남은 배점 초과)" : ""}`);
+      : `확정 <b>${f1(m.got)}</b> + ${esc(remName)} 예상 <b>${f1(m.proj)}</b> = <b class="${okCls}">${f1(total)}점</b> <span class="sc-sub">(${esc(remName)} ${f1(Math.max(0, cur.bonusGate - m.got))}점 초과 시 ${bLbl} +${m.bonus})</span>`;
     h += `<div class="sc-head">
       <div class="sc-row">
         <span class="sc-k">${esc(remName)} 필요</span>
@@ -1266,7 +1263,7 @@ function renderScore(app){
         <span class="tgt" style="left:${pctOf(m.examGoal)}"></span>
       </div>
       <div class="sc-eq">${eqHtml}</div>
-      ${subParts.length ? `<div class="sc-subnote">${subParts.join(" · ")}</div>` : ""}
+      ${m.needPct > 100 ? `<div class="sc-subnote sc-bad">남은 배점으로는 목표 ${cur.target}점 도달 불가</div>` : ""}
     </div>`;
   } else {
     const diff = final - cur.target;
