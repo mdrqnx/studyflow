@@ -188,6 +188,7 @@ b,strong{font-weight:600}
 .src-tag.k-exam{color:var(--amber-ink)}
 .src-tag.k-form{color:var(--violet)}
 .src-tag.k-lec{color:var(--green-ink)}
+.src-tag.k-pre{color:var(--red-ink)}
 .src-tag.k-lab{color:#0c8599}
 .src-tag.k-hw{color:var(--blue)}
 .src-tag.k-slide,.src-tag.k-sum{color:var(--faint)}
@@ -1066,7 +1067,7 @@ function toast(msg){
 // ── Rendering Helpers ─────────────────────────────────────
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
-// 카드 src 문자열 → 출처 배지 [{t, k}] (k = exam · form · lec · lab · hw · sum · slide)
+// 카드 src 문자열 → 출처 배지 [{t, k}] (k = exam · form · pre · lec · lab · hw · sum · slide) · 📢 = 교수가 「시험에 낸다」급으로 짚은 발화
 function srcTags(src){
   const s = String(src || "");
   const tags = [];
@@ -1076,7 +1077,8 @@ function srcTags(src){
   if (years.size) tags.push({ t: [...years].sort((a, b) => b - a).map(y => "’" + y).join(" · ") + " 기출", k: "exam" });
   if (/형성\s*\d/.test(s)) tags.push({ t: "형성평가", k: "form" });
   if (/HW\s*Set/i.test(s)) tags.push({ t: "HW", k: "hw" });
-  if (/🎙/.test(s)) tags.push({ t: "수업 강조", k: "lec" });
+  if (/📢/.test(s)) tags.push({ t: "수업 강조 (출제 예고)", k: "pre" });
+  else if (/🎙/.test(s)) tags.push({ t: "수업 강조", k: "lec" });
   if (/실습/.test(s)) tags.push({ t: "실습", k: "lab" });
   if (/정리표/.test(s)) tags.push({ t: "정리표", k: "sum" });
   if (!tags.length) tags.push({ t: "슬라이드", k: "slide" });
