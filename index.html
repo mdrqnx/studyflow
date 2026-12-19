@@ -410,7 +410,14 @@ b,strong{font-weight:600}
 .sc-bar .got{left:0;background:var(--ink)}
 .sc-bar .proj{background:var(--blue);opacity:.45}
 .sc-bar .tgt{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);border-radius:1px}
-.sc-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-pill{margin-left:auto;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-pill.ok{background:var(--green-bg);color:var(--green-ink)}
+.sc-pill.warn{background:var(--amber-bg);color:var(--amber-ink)}
+.sc-pill.bad{background:var(--red-bg);color:var(--red-ink)}
+.sc-eq{margin-top:8px;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums;line-height:1.5}
+.sc-eq b{color:var(--ink)}
+.sc-eq b.sc-ok{color:var(--green-ink)}.sc-eq b.sc-warn{color:var(--amber-ink)}.sc-eq b.sc-bad{color:var(--red-ink)}
+.sc-subnote{margin-top:4px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sc-round{margin-bottom:22px}
 .sc-rhdr{display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .sc-rname{font-weight:700;font-size:15px}
@@ -1225,29 +1232,60 @@ function renderScore(app){
   const cur = subs.find(x => x.key === scoreUI._subj) || subs[0];
   const m = scoreModel(cur);
   const total = m.got + m.proj;
-  const final = total + ((cur.bonusGate == null || total > cur.bonusGate) ? m.bonus : 0);
+  const bonusApplied = cur.bonusGate == null || total > cur.bonusGate;
+  const final = total + (bonusApplied ? m.bonus : 0);
   const okCls = final >= cur.target ? "sc-ok" : (final >= cur.target - 3 ? "sc-warn" : "sc-bad");
+  const pillCls = final >= cur.target ? "ok" : (final >= cur.target - 3 ? "warn" : "bad");
   const pctOf = x => Math.max(0, Math.min(100, x)) + "%";
+  const bLbl = (cur.bonusNote || "").startsWith("태도") ? "태도" : ((cur.bonusNote || "").startsWith("기타") ? "기타" : "가산");
+  const remRounds = m.rounds.filter(r => !r.rDone);
+  const remName = remRounds.length === 1 ? remRounds[0].name : "남은 시험";
 
   let h = `<div class="subj-tabs">` + subs.map(x =>
     `<button class="subj-tab ${x.key === cur.key ? "on" : ""}" data-scsubj="${esc(x.key)}">${esc(x.label)}</button>`).join("") + `</div>`;
 
-  h += `<div class="sc-head">
-    <div class="sc-row"><span class="sc-k">예상 최종</span><span class="sc-big ${okCls}">${f1(final)}</span>
-      <span class="sc-sub">목표 ${cur.target} (${esc(cur.bonusNote || "")} ${m.bonus}점 포함 → 시험 ${f1(m.examGoal)})</span></div>
-    <div class="sc-bar">
-      <i class="got" style="width:${pctOf(m.got)}"></i>
-      <i class="proj" style="left:${pctOf(m.got)};width:${pctOf(m.proj)}"></i>
-      <span class="tgt" style="left:${pctOf(m.examGoal)}"></span>
-    </div>
-    <div class="sc-legend">
-      <span>받은 점수 <b>${f1(m.got)}</b> / ${f2(m.done)}</span>
-      <span>남은 배점 ${f2(m.left)}</span>
-      <span>슬라이더 예상 +${f1(m.proj)}</span>
-      <span>시험 목표까지 <b>${f1(m.need)}</b></span>
-    </div>
-    ${m.left ? `<div class="sc-need">남은 회차 전부 똑같이 <b>${f1(m.needPct)}%</b> 받으면 목표 ${cur.target}점 (시험 ${f1(m.examGoal)}) 도달${m.needPct > 100 ? " — 남은 배점으로는 불가능" : ""}</div>` : ""}
-  </div>`;
+  if (m.left > 0) {
+    const diff = m.proj - m.need;
+    const diffTxt = diff >= 0 ? `+${f1(diff)} 여유` : `−${f1(-diff)} 부족`;
+    const eqHtml = bonusApplied
+      ? `확정 <b>${f1(m.got)}</b> + ${esc(remName)} 예상 <b>${f1(m.proj)}</b> + ${bLbl} <b>${m.bonus}</b> = <b class="${okCls}">최종 ${f1(final)}점</b> <span class="sc-sub">(목표 ${cur.target})</span>`
+      : `확정 <b>${f1(m.got)}</b> + ${esc(remName)} 예상 <b>${f1(m.proj)}</b> = <b class="${okCls}">${f1(total)}점</b> <span class="sc-sub">(시험 ${cur.bonusGate} 초과 시 ${bLbl} +${m.bonus})</span>`;
+    const subParts = [];
+    if (cur.bonusNote) subParts.push(esc(cur.bonusNote));
+    if (m.need > 0) subParts.push(`시험 총점 ${f1(m.examGoal)}점 넘으면 목표 ${cur.target}점${m.needPct > 100 ? " (남은 배점 초과)" : ""}`);
+    h += `<div class="sc-head">
+      <div class="sc-row">
+        <span class="sc-k">${esc(remName)} 필요</span>
+        <span class="sc-big">${f1(m.need)}</span>
+        <span class="sc-sub">/ ${f2(m.left)}점 (${f1(m.needPct)}%)</span>
+        <span class="sc-pill ${pillCls}">예상 ${f1(m.proj)}점 · ${diffTxt}</span>
+      </div>
+      <div class="sc-bar">
+        <i class="got" style="width:${pctOf(m.got)}"></i>
+        <i class="proj" style="left:${pctOf(m.got)};width:${pctOf(m.proj)}"></i>
+        <span class="tgt" style="left:${pctOf(m.examGoal)}"></span>
+      </div>
+      <div class="sc-eq">${eqHtml}</div>
+      ${subParts.length ? `<div class="sc-subnote">${subParts.join(" · ")}</div>` : ""}
+    </div>`;
+  } else {
+    const diff = final - cur.target;
+    const diffTxt = diff >= 0 ? `+${f1(diff)} 여유` : `−${f1(-diff)} 부족`;
+    h += `<div class="sc-head">
+      <div class="sc-row">
+        <span class="sc-k">최종 예상</span>
+        <span class="sc-big ${okCls}">${f1(final)}</span>
+        <span class="sc-sub">/ 목표 ${cur.target}점</span>
+        <span class="sc-pill ${pillCls}">${diffTxt}</span>
+      </div>
+      <div class="sc-bar">
+        <i class="got" style="width:${pctOf(m.got)}"></i>
+        <span class="tgt" style="left:${pctOf(m.examGoal)}"></span>
+      </div>
+      <div class="sc-eq">시험 확정 <b>${f1(m.got)}</b> + ${bLbl} <b>${m.bonus}</b> = <b class="${okCls}">최종 ${f1(final)}점</b></div>
+      ${cur.bonusNote ? `<div class="sc-subnote">${esc(cur.bonusNote)}</div>` : ""}
+    </div>`;
+  }
 
   m.rounds.forEach(r => {
     const right = r.rDone
