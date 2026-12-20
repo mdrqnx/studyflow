@@ -1810,7 +1810,7 @@ function startQuiz(title, cards, secIdx, doShuffle, backMode, keepLearning){
     return true;
   });
   retryQueue.sort((a, b) => a.dueAt - b.dueAt);
-  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, total: sorted.length, cleared: new Set(), idx: 0, retryQueue, curId: null, curIsRetry: false, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [] };
+  quiz = { title, secIdx, lecId: (curLec() && curLec().id) || "", backMode: backMode || "lecture", queue: q, total: sorted.length, cleared: new Set(), idx: 0, retryQueue, curId: null, curIsRetry: false, revealed: false, judgeOrder: [], judgePicks: {}, mcqOrder: [], mcqPick: -1, choiceGroups: [], choicePicks: {}, stats: { ok: 0, again: 0, cuts: 0 }, wrongIds: [], undoStack: [] };
   pickNextQuizCard();
   prepareCardOrder();
   view.mode = "quiz";
@@ -2174,6 +2174,7 @@ function renderQuiz(app, dock){
   app.innerHTML = `
     <div class="q-head">
       <button class="btn sm ghost" id="qExit">← 나가기</button>
+      ${quiz.undoStack && quiz.undoStack.length ? `<button class="btn sm ghost" id="qUndo" title="방금 넘긴 카드로 (Z)">↶ 이전</button>` : ""}
       <div class="q-htitle">${esc(quiz.title)}</div>
       ${modeSegHtml}
       <div class="q-count">
@@ -2244,6 +2245,8 @@ function renderQuiz(app, dock){
   }
 
   document.getElementById("qExit").onclick = () => { view.mode = quiz.backMode || "lecture"; render(); };
+  const qUndo = document.getElementById("qUndo");
+  if (qUndo) qUndo.onclick = undoLastCard;
   app.querySelectorAll("[data-mcq]").forEach(btn => {
     btn.onclick = () => {
       if (quiz.revealed) return;
@@ -2311,9 +2314,39 @@ function toggleCutItem(c, slot){
   render();
 }
 
+// 되돌리기 — 넘기기 직전의 카드 상태 + 퀴즈 진행을 저장해 두고, 「이전」이면 그대로 되살려 정답 화면을 다시 띄운다
+function pushUndo(id){
+  const clone = o => JSON.parse(JSON.stringify(o));
+  if (!quiz.undoStack) quiz.undoStack = [];
+  quiz.undoStack.push({
+    id,
+    card: state.cards[id] ? clone(state.cards[id]) : null,
+    q: {
+      idx: quiz.idx, retryQueue: clone(quiz.retryQueue || []), curId: quiz.curId, curIsRetry: quiz.curIsRetry,
+      cleared: Array.from(quiz.cleared || []), stats: clone(quiz.stats), wrongIds: quiz.wrongIds.slice(),
+      judgeOrder: (quiz.judgeOrder || []).slice(), judgePicks: clone(quiz.judgePicks || {}),
+      mcqOrder: (quiz.mcqOrder || []).slice(), mcqPick: quiz.mcqPick,
+      choiceGroups: clone(quiz.choiceGroups || []), choicePicks: clone(quiz.choicePicks || {})
+    }
+  });
+  if (quiz.undoStack.length > 30) quiz.undoStack.shift();
+}
+function undoLastCard(){
+  if (!quiz || !quiz.undoStack || !quiz.undoStack.length) return;
+  const snap = quiz.undoStack.pop();
+  state.cards[snap.id] = snap.card || { due: 0, ivl: 0, ease: 2.3, reps: 0, lapses: 0, wrongDay: "", cut: [], suspended: false, rx: [], custom: null, updatedAt: 0 };
+  touchCard(snap.id);
+  const q = snap.q;
+  Object.assign(quiz, q, { cleared: new Set(q.cleared), revealed: true });
+  toast("이전 카드");
+  window.scrollTo(0, 0);
+  render();
+}
+
 function suspendCurrentCard(){
   const c = curQuizCard();
   if (!c) return;
+  pushUndo(c.id);
   getCardState(c.id).suspended = true;
   touchCard(c.id);
   quiz.cleared.add(c.id);
@@ -2324,6 +2357,7 @@ function suspendCurrentCard(){
 function answerCard(rating){
   const c = curQuizCard();
   if (!c) return;
+  pushUndo(c.id);
   rateCard(c.id, rating);
   if (rating === 1) {
     quiz.stats.again += 1;
@@ -2362,9 +2396,12 @@ function renderQuizDone(app, dock){
       ${hasNextSec ? `<button class="btn primary full" id="doneNextSec">${lec.noNote ? "다음 세트 →" : "다음 섹션 정리본 →"}</button>` : ""}
       ${wrongCards.length ? `<button class="btn danger full" id="doneRetryWrong">틀린 ${wrongCards.length}장 다시</button>` : ""}
       <button class="btn full" id="doneHome">목차</button>
+      ${quiz.undoStack && quiz.undoStack.length ? `<button class="btn ghost full" id="doneUndo">↶ 마지막 카드 다시 보기</button>` : ""}
     </div>
   </div>`;
   dock.style.display = "none";
+  const doneUndo = document.getElementById("doneUndo");
+  if (doneUndo) doneUndo.onclick = undoLastCard;
   if (hasNextSec) document.getElementById("doneNextSec").onclick = () => {
     const nsi = quiz.secIdx + 1;
     if (lec.noNote) {
@@ -2744,6 +2781,7 @@ document.getElementById("syncBadge").onclick = () => pullSync(false);
 // ── Keyboard & 8BitDo Micro shortcuts ─────────────────────
 document.addEventListener("keydown", e => {
   if (document.querySelector(".modal-bg.open")) return;
+  if (view.mode === "quiz" && quiz && (e.key === "z" || e.key === "Z") && !e.ctrlKey && !e.metaKey) { e.preventDefault(); undoLastCard(); return; }
   if (view.mode !== "quiz" || !curQuizCard()) return;
   if (e.code === "Space") {
     e.preventDefault();
