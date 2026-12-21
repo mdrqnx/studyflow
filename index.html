@@ -596,7 +596,9 @@ function saveLocal(){
 function todayKey(){
   const d = new Date();
   if (d.getHours() < 6) d.setDate(d.getDate() - 1); // 새벽 6시 기준 하루
-  return d.toISOString().slice(0, 10);
+  // 로컬 날짜로 만든다 — toISOString()은 UTC라 KST 0~9시에 날짜가 하루 밀려 자정 뒤 「오늘 틀린 것」이 그제 카드를 보여줬다
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 function peekCardState(id){
   return state.cards[id] || EMPTY_CARD_STATE;
